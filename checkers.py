@@ -15,7 +15,11 @@ def parse_square(square):
     Convention: rank 8 is the top row (index 0), rank 1 is the bottom row (index 7).
     File letter a-h maps to column 0..7 from left to right.
     Returns (row, col) or None if the square is malformed/invalid.
+    Whitespace is stripped and letters are case-insensitive.
     """
+    if not isinstance(square, str):
+        return None
+    square = square.strip().lower()
     if len(square) != 2:
         return None
     file_char, rank_char = square[0], square[1]
@@ -32,7 +36,6 @@ def print_board(board):
     print("  a b c d e f g h")
     for i, row in enumerate(board):
         print(f"{8 - i} " + " ".join(row) + f" {8 - i}")
-    print("  a b c d e f g h")
 
 
 def try_move(board, src, dst, player):
@@ -96,7 +99,7 @@ def main():
         if prompt.lower() in ('quit', 'q', 'exit'):
             print("Goodbye!")
             break
-        parts = prompt.split('-')
+        parts = [p.strip() for p in prompt.split('-')]
         if len(parts) != 2:
             print("Invalid format, try again.")
             continue
