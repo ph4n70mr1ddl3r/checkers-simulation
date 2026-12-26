@@ -8,6 +8,24 @@ def init_board():
     return [['.' for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
 
 
+def starting_board():
+    """Return a board with the standard starting position.
+
+    Black ('b') occupies rows 0-2 (ranks 8-6) in odd columns;
+    red ('r') occupies rows 5-7 (ranks 1-3) in odd columns.
+    Rows 3-4 are empty.
+    """
+    board = init_board()
+    for i in range(BOARD_SIZE):
+        for j in range(BOARD_SIZE):
+            if (i + j) % 2 == 1:
+                if i < 3:
+                    board[i][j] = 'b'
+                elif i > 4:
+                    board[i][j] = 'r'
+    return board
+
+
 def parse_square(square):
     """
     Parse a single square string like 'b6' or 'a1' into (row, col) indices.
@@ -81,17 +99,7 @@ def main():
     Players alternate turns; enter moves as 'src-dst' (e.g., 'b6-a5').
     Type 'quit', 'q', or 'exit' to leave the game.
     """
-    board = init_board()
-
-    # Initial placement: black ('b') on rows 0-2 odd columns,
-    # red ('r') on rows 5-7 odd columns.
-    for i in range(BOARD_SIZE):
-        for j in range(BOARD_SIZE):
-            if (i + j) % 2 == 1:
-                if i < 3:
-                    board[i][j] = 'b'
-                elif i > 4:
-                    board[i][j] = 'r'
+    board = starting_board()
 
     player = 'b'
     while True:

@@ -2,7 +2,7 @@
 """Unit tests for checkers.py."""
 
 import unittest
-from checkers import init_board, parse_square, try_move
+from checkers import BOARD_SIZE, init_board, parse_square, starting_board, try_move
 
 
 class TestParseSquare(unittest.TestCase):
@@ -72,6 +72,41 @@ class TestTryMove(unittest.TestCase):
         # 'b6' -> row 2, col 1; 'a5' -> row 3, col 0
         self.assertEqual(board[3][0], 'b')
         self.assertEqual(board[2][1], '.')
+
+
+class TestParseSquareEdgeCases(unittest.TestCase):
+    def test_non_string_input(self):
+        self.assertIsNone(parse_square(123))
+
+    def test_invalid_column_char(self):
+        self.assertIsNone(parse_square('z9'))
+
+    def test_row_out_of_range_rank(self):
+        self.assertIsNone(parse_square('a10'))
+
+    def test_case_insensitive_spaces(self):
+        self.assertEqual(parse_square(' b6 '), (2, 1))
+
+
+class TestInitialBoardLayout(unittest.TestCase):
+    def test_initial_setup_black_red(self):
+        board = starting_board()
+        for i in range(BOARD_SIZE):
+            for j in range(BOARD_SIZE):
+                if (i + j) % 2 == 1:
+                    if i < 3:
+                        self.assertEqual(board[i][j], 'b')
+                    elif i > 4:
+                        self.assertEqual(board[i][j], 'r')
+                    else:
+                        self.assertEqual(board[i][j], '.')
+
+
+class TestInvalidMoveFormat(unittest.TestCase):
+    def test_invalid_move_format(self):
+        board = [['.' for _ in range(8)] for _ in range(8)]
+        result = try_move(board, 'ab', 'cd', 'b')
+        self.assertFalse(result)
 
 
 if __name__ == '__main__':
