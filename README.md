@@ -2,12 +2,16 @@
 
 A simple command-line checkers game for two human players.
 
-## How to Play
+## Game Rules
 
-- The board is 8x8.
-- Black pieces ('b') start on rows 0‑2, red pieces ('r') on rows 5‑7.
-- Players alternate moves, entering a move as `src-dst` (e.g., `b6-a5`).
-- Simple moves are supported; captures are not implemented.
+- The board is 8x8, shown with files `a`-`h` (columns) and ranks `1`-`8` (rows).
+- Black pieces (`b`) start on rows 0-2 (ranks 8-6), red pieces (`r`) on ranks 1-3 (rows 5-7).
+- Players alternate turns, Black first. On your turn enter a move as `src-dst` (e.g., `b6-a5`).
+- Supported moves are *simple diagonal moves only*: the source square must contain one of your pieces,
+  the destination must be empty, and exactly one square diagonally.
+- Captures, jumps, kings, and mandatory-capture rules are not implemented (as documented).
+- You can only move your own pieces; invalid moves are rejected and you are asked again.
+- Type `quit`, `q`, or `exit` to leave the game (EOF also exits).
 
 ## Running the Game
 

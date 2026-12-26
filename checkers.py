@@ -1,51 +1,108 @@
 #!/usr/bin/env python3
-import sys
+
+BOARD_SIZE = 8
+
 
 def init_board():
-    return [['.' for _ in range(8)] for _ in range(8)]
+    """Return an empty 8x8 board (list of rows)."""
+    return [['.' for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
+
+
+def parse_square(square):
+    """
+    Parse a single square string like 'b6' or 'a1' into (row, col) indices.
+
+    Convention: rank 8 is the top row (index 0), rank 1 is the bottom row (index 7).
+    File letter a-h maps to column 0..7 from left to right.
+    Returns (row, col) or None if the square is malformed/invalid.
+    """
+    if len(square) != 2:
+        return None
+    file_char, rank_char = square[0], square[1]
+    if not ('a' <= file_char <= 'h'):
+        return None
+    if not ('1' <= rank_char <= '8'):
+        return None
+    row = 8 - int(rank_char)   # invert rank: 8 -> 0, 1 -> 7
+    col = ord(file_char) - ord('a')
+    return row, col
+
 
 def print_board(board):
     print("  a b c d e f g h")
     for i, row in enumerate(board):
-        print(f"{8-i} " + " ".join(row) + f" {8-i}")
+        print(f"{8 - i} " + " ".join(row) + f" {8 - i}")
     print("  a b c d e f g h")
 
-def get_move(player):
-    while True:
-        try:
-            move = input(f"Player {player} move (e.g., b6-a5): ").strip()
-            src, dst = move.split('-')
-            return src, dst
-        except Exception:
-            print("Invalid format, try again.")
 
-def make_move(board, src, dst):
-    sr, sc = ord(src[0]) - ord('a'), int(src[1]) - 1
-    dr, dc = ord(dst[0]) - ord('a'), int(dst[1]) - 1
+def try_move(board, src, dst, player):
+    """
+    Validate and apply a *simple* diagonal move from src to dst.
+
+    Rules (simple moves only):
+      - src and dst must be well-formed squares.
+      - src must contain a piece belonging to `player`.
+      - dst must be empty and diagonally adjacent (|Δrow|, |Δcol| == 1).
+    Returns True if the move was applied, False otherwise.
+    """
+    src_info = parse_square(src)
+    dst_info = parse_square(dst)
+    if src_info is None or dst_info is None:
+        print("Invalid format, try again.")
+        return False
+    sr, sc = src_info
+    dr, dc = dst_info
     piece = board[sr][sc]
     if piece == '.':
-        print("No piece at source")
+        print(f"No piece at source {src}")
+        return False
+    if piece != player:
+        print(f"You may only move your own pieces ({player}). Current move {src}->{dst} involves {piece}")
+        return False
+    if board[dr][dc] != '.':
+        print(f"Destination {dst} is occupied by {board[dr][dc]}")
+        return False
+    if abs(sr - dr) != 1 or abs(sc - dc) != 1:
+        print(f"Not a simple diagonal move from {src} to {dst}")
         return False
     board[dr][dc] = piece
     board[sr][sc] = '.'
     return True
 
+
 def main():
     board = init_board()
-    for i in range(8):
-        for j in range(8):
+
+    # Initial placement: black ('b') on rows 0-2 odd columns,
+    # red ('r') on rows 5-7 odd columns.
+    for i in range(BOARD_SIZE):
+        for j in range(BOARD_SIZE):
             if (i + j) % 2 == 1:
                 if i < 3:
                     board[i][j] = 'b'
                 elif i > 4:
                     board[i][j] = 'r'
+
     player = 'b'
     while True:
         print_board(board)
-        src, dst = get_move(player)
-        if not make_move(board, src, dst):
+        try:
+            prompt = input(f"Player {player} move (e.g., b6-a5): ").strip()
+        except EOFError:
+            print("Goodbye!")
+            break
+        if not prompt:
             continue
-        player = 'r' if player == 'b' else 'b'
+        if prompt.lower() in ('quit', 'q', 'exit'):
+            print("Goodbye!")
+            break
+        parts = prompt.split('-')
+        if len(parts) != 2:
+            print("Invalid format, try again.")
+            continue
+        if try_move(board, parts[0], parts[1], player):
+            player = 'r' if player == 'b' else 'b'
+
 
 if __name__ == "__main__":
     main()
