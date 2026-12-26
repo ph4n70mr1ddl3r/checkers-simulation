@@ -14,8 +14,8 @@ def parse_square(square):
 
     Convention: rank 8 is the top row (index 0), rank 1 is the bottom row (index 7).
     File letter a-h maps to column 0..7 from left to right.
-    Returns (row, col) or None if the square is malformed/invalid.
     Whitespace is stripped and letters are case-insensitive.
+    Returns (row, col) or None if the square is malformed/invalid.
     """
     if not isinstance(square, str):
         return None
@@ -27,12 +27,13 @@ def parse_square(square):
         return None
     if not ('1' <= rank_char <= '8'):
         return None
-    row = 8 - int(rank_char)   # invert rank: 8 -> 0, 1 -> 7
+    row = 8 - int(rank_char)  # invert rank: 8 -> 0, 1 -> 7
     col = ord(file_char) - ord('a')
     return row, col
 
 
 def print_board(board):
+    """Print the current board in the classic layout."""
     print("  a b c d e f g h")
     for i, row in enumerate(board):
         print(f"{8 - i} " + " ".join(row) + f" {8 - i}")
@@ -46,7 +47,7 @@ def try_move(board, src, dst, player):
       - src and dst must be well-formed squares.
       - src must contain a piece belonging to `player`.
       - dst must be empty and diagonally adjacent (|Δrow|, |Δcol| == 1).
-    Returns True if the move was applied, False otherwise.
+    Return True if the move was applied, False otherwise.
     """
     src_info = parse_square(src)
     dst_info = parse_square(dst)
@@ -74,6 +75,12 @@ def try_move(board, src, dst, player):
 
 
 def main():
+    """Run the interactive checkers game.
+
+    Black ('b') starts on rows 0-2 odd columns, red ('r') on rows 5-7 odd columns.
+    Players alternate turns; enter moves as 'src-dst' (e.g., 'b6-a5').
+    Type 'quit', 'q', or 'exit' to leave the game.
+    """
     board = init_board()
 
     # Initial placement: black ('b') on rows 0-2 odd columns,
