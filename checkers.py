@@ -51,22 +51,22 @@ def try_move(board, src, dst, player):
     src_info = parse_square(src)
     dst_info = parse_square(dst)
     if src_info is None or dst_info is None:
-        print("Invalid format, try again.")
+        print("Invalid move format, please use 'src-dst' (e.g., b6-a5).")
         return False
     sr, sc = src_info
     dr, dc = dst_info
     piece = board[sr][sc]
     if piece == '.':
-        print(f"No piece at source {src}")
+        print(f"No piece at source {src}.")
         return False
     if piece != player:
-        print(f"You may only move your own pieces ({player}). Current move {src}->{dst} involves {piece}")
+        print(f"You may only move your own pieces ({player}).")
         return False
     if board[dr][dc] != '.':
-        print(f"Destination {dst} is occupied by {board[dr][dc]}")
+        print(f"Destination {dst} is occupied.")
         return False
     if abs(sr - dr) != 1 or abs(sc - dc) != 1:
-        print(f"Not a simple diagonal move from {src} to {dst}")
+        print(f"Move must be exactly one square diagonally.")
         return False
     board[dr][dc] = piece
     board[sr][sc] = '.'
@@ -101,9 +101,11 @@ def main():
             break
         parts = [p.strip() for p in prompt.split('-')]
         if len(parts) != 2:
-            print("Invalid format, try again.")
+            print("Invalid move format, try again (e.g., b6-a5).")
             continue
-        if try_move(board, parts[0], parts[1], player):
+        src_str, dst_str = parts[0], parts[1]
+        result = try_move(board, src_str, dst_str, player)
+        if result:
             player = 'r' if player == 'b' else 'b'
 
 
