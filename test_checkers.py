@@ -10,6 +10,11 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square('b6'), (2, 1))
         self.assertEqual(parse_square('B6'), (2, 1))
         self.assertEqual(parse_square(' a1 '), (7, 0))
+        # Boundary squares: rank 8 -> row 0, rank 1 -> row 7.
+        self.assertEqual(parse_square('a8'), (0, 0))
+        self.assertEqual(parse_square('h8'), (0, 7))
+        self.assertEqual(parse_square('a1'), (7, 0))
+        self.assertEqual(parse_square('h1'), (7, 7))
 
     def test_invalid_length(self):
         self.assertIsNone(parse_square('b'))
@@ -19,6 +24,8 @@ class TestParseSquare(unittest.TestCase):
         self.assertIsNone(parse_square('z9'))
         self.assertIsNone(parse_square('a10'))
         self.assertIsNone(parse_square('A'))
+        self.assertIsNone(parse_square('i1'))
+        self.assertIsNone(parse_square('a0'))
 
 
 class TestInitBoard(unittest.TestCase):
@@ -91,9 +98,30 @@ class TestParseSquareEdgeCases(unittest.TestCase):
 class TestInitialBoardLayout(unittest.TestCase):
     def test_initial_setup_black_red(self):
         board = starting_board()
+        # Count pieces and verify counts
+        black_pieces = sum(cell == 'b' for row in board for cell in row)
+        red_pieces = sum(cell == 'r' for row in board for cell in row)
+        self.assertEqual(black_pieces, 12)
+        self.assertEqual(red_pieces, 12)
+        total_pieces = black_pieces + red_pieces
+        self.assertEqual(total_pieces, 24)
+        
+        # Verify middle rows (3-4) are completely empty
+        for i in range(3, 5):
+            for j in range(BOARD_SIZE):
+                self.assertEqual(board[i][j], '.', f"Row {i} should be empty")
+        
+        # Verify even parity cells (where row+col is even) are empty everywhere
         for i in range(BOARD_SIZE):
             for j in range(BOARD_SIZE):
-                if (i + j) % 2 == 1:
+                if (i + j) % 2 == 0:  # even parity
+                    self.assertEqual(board[i][j], '.', 
+                                   f"Cell ({i},{j}) with even parity should be empty")
+                
+        # Verify odd parity cells have correct pieces
+        for i in range(BOARD_SIZE):
+            for j in range(BOARD_SIZE):
+                if (i + j) % 2 == 1:  # odd parity
                     if i < 3:
                         self.assertEqual(board[i][j], 'b')
                     elif i > 4:
@@ -107,6 +135,41 @@ class TestInvalidMoveFormat(unittest.TestCase):
         board = [['.' for _ in range(8)] for _ in range(8)]
         result = try_move(board, 'ab', 'cd', 'b')
         self.assertFalse(result)
+
+    def test_malformed_squares(self):
+        board = [['.' for _ in range(8)] for _ in range(8)]
+        board[2][1] = 'b'
+        # Malformed source/destination should not touch the board.
+        result = try_move(board, 'zz', 'a5', 'b')
+        self.assertFalse(result)
+        self.assertEqual(board[2][1], 'b')
+        result = try_move(board, 'b6', 'zz', 'b')
+        self.assertFalse(result)
+        self.assertEqual(board[2][1], 'b')
+        result = try_move(board, 'i1', 'a5', 'b')
+        self.assertFalse(result)
+        result = try_move(board, 'b6', 'a0', 'b')
+        self.assertFalse(result)
+
+    def test_board_unchanged_on_failed_move(self):
+        board = [['.' for _ in range(8)] for _ in range(8)]
+        board[2][1] = 'b'
+        original = [row[:] for row in board]
+        try_move(board, 'b6', 'a4', 'b')  # not diagonal
+        try_move(board, 'b6', 'b7', 'r')  # wrong player
+        self.assertEqual(board, original)
+
+
+class TestDirectionAndMoveTypes(unittest.TestCase):
+    def test_backward_move_allowed(self):
+        board = [['.' for _ in range(8)] for _ in range(8)]
+        board[2][1] = 'b'
+        self.assertTrue(try_move(board, 'b6', 'a5', 'b'))
+
+    def test_forward_move_allowed(self):
+        board = [['.' for _ in range(8)] for _ in range(8)]
+        board[3][0] = 'r'
+        self.assertTrue(try_move(board, 'a5', 'b6', 'r'))
 
 
 if __name__ == '__main__':

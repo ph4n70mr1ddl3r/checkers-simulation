@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
+"""A simple text-based checkers game for two human players.
+
+Only simple diagonal moves are supported; captures, jumps, kings, and
+mandatory-capture rules are intentionally omitted (see README.md).
+"""
+
+from __future__ import annotations
 
 BOARD_SIZE = 8
 
 
-def init_board():
-    """Return an empty 8x8 board (list of rows)."""
+def init_board() -> list[list[str]]:
+    """Return an empty BOARD_SIZE x BOARD_SIZE board (list of rows)."""
     return [['.' for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
 
 
-def starting_board():
+def starting_board() -> list[list[str]]:
     """Return a board with the standard starting position.
 
-    Black ('b') occupies rows 0-2 (ranks 8-6) in odd columns;
-    red ('r') occupies rows 5-7 (ranks 1-3) in odd columns.
-    Rows 3-4 are empty.
+    Pieces occupy the dark squares (where (row + col) is odd) in the top
+    three rows for black ('b', rows 0-2, ranks 8-6) and bottom three rows
+    for red ('r', rows 5-7, ranks 3-1). Rows 3-4 (ranks 5-4) are empty.
+    Total of 12 black + 12 red pieces = 24 pieces on the board.
     """
     board = init_board()
     for i in range(BOARD_SIZE):
@@ -26,7 +34,7 @@ def starting_board():
     return board
 
 
-def parse_square(square):
+def parse_square(square: object) -> tuple[int, int] | None:
     """
     Parse a single square string like 'b6' or 'a1' into (row, col) indices.
 
@@ -50,27 +58,31 @@ def parse_square(square):
     return row, col
 
 
-def print_board(board):
+def print_board(board: list[list[str]]) -> None:
     """Print the current board in the classic layout."""
     print("  a b c d e f g h")
     for i, row in enumerate(board):
         print(f"{8 - i} " + " ".join(row) + f" {8 - i}")
 
 
-def try_move(board, src, dst, player):
+def try_move(
+    board: list[list[str]], src: str, dst: str, player: str
+) -> bool:
     """
     Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
-      - src and dst must be well-formed squares.
+      - src and dst must be well-formed squares (file a-h + rank 1-8).
       - src must contain a piece belonging to `player`.
       - dst must be empty and diagonally adjacent (|Δrow|, |Δcol| == 1).
+    Pieces may move in any of the four diagonal directions (forward and
+    backward are both allowed). Captures are not supported.
     Return True if the move was applied, False otherwise.
     """
     src_info = parse_square(src)
     dst_info = parse_square(dst)
     if src_info is None or dst_info is None:
-        print("Invalid move format, please use 'src-dst' (e.g., b6-a5).")
+        print("Invalid square: use a file letter (a-h) and a rank (1-8).")
         return False
     sr, sc = src_info
     dr, dc = dst_info
@@ -95,7 +107,8 @@ def try_move(board, src, dst, player):
 def main():
     """Run the interactive checkers game.
 
-    Black ('b') starts on rows 0-2 odd columns, red ('r') on rows 5-7 odd columns.
+    Black ('b') starts on the dark squares (row+col odd) of rows 0-2 (ranks 8-6);
+    red ('r') starts on the same dark squares of rows 5-7 (ranks 3-1).
     Players alternate turns; enter moves as 'src-dst' (e.g., 'b6-a5').
     Type 'quit', 'q', or 'exit' to leave the game.
     """
@@ -116,7 +129,7 @@ def main():
             break
         parts = [p.strip() for p in prompt.split('-')]
         if len(parts) != 2:
-            print("Invalid move format, try again (e.g., b6-a5).")
+            print("Invalid format: use 'src-dst' (e.g., b6-a5).")
             continue
         src_str, dst_str = parts[0], parts[1]
         result = try_move(board, src_str, dst_str, player)
