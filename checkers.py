@@ -83,15 +83,17 @@ def try_move(
       - dst must be empty and diagonally adjacent (|Δrow|, |Δcol| == 1).
     Pieces may move in any of the four diagonal directions (forward and
     backward are both allowed). Captures are not supported.
-    Return True if the move was applied, False otherwise.
+
+    On failure, prints a human-readable reason and leaves the board
+    unchanged. Return True if the move was applied, False otherwise.
     """
     src_info = parse_square(src)
     dst_info = parse_square(dst)
     if src_info is None:
-        print(f"Invalid square: source {src!r}")
+        print(f"Invalid square: source {src!r}.")
         return False
     if dst_info is None:
-        print(f"Invalid square: destination {dst!r}")
+        print(f"Invalid square: destination {dst!r}.")
         return False
     sr, sc = src_info
     dr, dc = dst_info
@@ -118,8 +120,9 @@ def main() -> None:
 
     Black ('b') starts on the dark squares (row+col odd) of rows 0-2 (ranks 8-6);
     red ('r') starts on the same dark squares of rows 5-7 (ranks 3-1).
-    Players alternate turns; enter moves as 'src-dst' (e.g., 'b6-a5').
-    The turn passes to the opponent only when a move succeeds.
+    Players alternate turns; Black first. On your turn enter a move as 'src-dst'
+    (e.g., 'b6-a5'). The turn passes to the opponent only when a move succeeds;
+    invalid input keeps the current player's turn.
     Type 'quit', 'q', or 'exit' to leave the game.
     """
     board = starting_board()
