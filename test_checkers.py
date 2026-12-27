@@ -289,6 +289,13 @@ class TestMain(unittest.TestCase):
         self.assertIn('only move your own pieces', output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
+    def test_invalid_square_does_not_switch_player(self):
+        # 'zz-a5' has a malformed source, so black keeps the turn and
+        # 'b6-a5' succeeds, handing the turn to red for the final prompt.
+        prompts, output = self._run_main(['zz-a5', 'b6-a5', 'quit'])
+        self.assertIn("Invalid square", output)
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
+
     def test_empty_input_is_ignored(self):
         prompts, output = self._run_main(['', 'quit'])
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b'])

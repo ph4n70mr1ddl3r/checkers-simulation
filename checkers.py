@@ -119,6 +119,7 @@ def main() -> None:
     Black ('b') starts on the dark squares (row+col odd) of rows 0-2 (ranks 8-6);
     red ('r') starts on the same dark squares of rows 5-7 (ranks 3-1).
     Players alternate turns; enter moves as 'src-dst' (e.g., 'b6-a5').
+    The turn passes to the opponent only when a move succeeds.
     Type 'quit', 'q', or 'exit' to leave the game.
     """
     board = starting_board()
