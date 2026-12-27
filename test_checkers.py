@@ -58,6 +58,20 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square('H8'), (0, 7))
 
 
+class TestParseSquareEdge(unittest.TestCase):
+    def test_rank_zero_is_invalid(self):
+        self.assertIsNone(parse_square('b0'))
+
+    def test_fullwidth_characters_are_invalid(self):
+        self.assertIsNone(parse_square('ａ1'))
+
+    def test_non_digit_rank(self):
+        # Non-digit rank characters are invalid.
+        for square in ('ba', 'b-', 'b!'):
+            with self.subTest(square=square):
+                self.assertIsNone(parse_square(square))
+
+
 class TestInitBoard(unittest.TestCase):
     def test_empty_8x8(self):
         board = init_board()
@@ -148,13 +162,33 @@ class TestTryMove(unittest.TestCase):
         self.assertFalse(result)
         self.assertIn("only move your own pieces", message)
 
+    def test_source_with_opponent_piece_is_rejected(self):
+        board = init_board()
+        board[2][1] = RED  # source holds opponent's piece
+        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
+        self.assertFalse(result)
+        self.assertIn("only move your own pieces (b)", message)
+
     def test_dest_occupied(self):
         board = init_board()
         board[2][1] = BLACK
-        board[3][0] = BLACK  # destination 'a5' occupied
+        board[3][0] = BLACK  # own piece blocks destination 'a5'
+        original = [row[:] for row in board]
         result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
         self.assertFalse(result)
         self.assertIn("occupied", message)
+        self.assertEqual(board, original)
+
+    def test_dest_occupied_by_opponent(self):
+        """Destination occupied by an opponent piece should also be rejected."""
+        board = init_board()
+        board[2][1] = BLACK
+        board[3][0] = RED  # opponent's piece occupies destination 'a5'
+        original = [row[:] for row in board]
+        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
+        self.assertFalse(result)
+        self.assertIn("occupied", message)
+        self.assertEqual(board, original)
 
     def test_not_diagonal(self):
         board = init_board()
@@ -203,6 +237,17 @@ class TestTryMove(unittest.TestCase):
         _try_move_quiet(board, 'b6', 'a4', BLACK)  # not diagonal
         _try_move_quiet(board, 'b6', 'b7', RED)    # wrong player
         self.assertEqual(board, original)
+
+    def test_out_of_board_square_is_rejected(self):
+        board = init_board()
+        board[2][1] = BLACK
+        original = [row[:] for row in board]
+        for dst in ('i5', 'z1', 'a9'):
+            with self.subTest(dst=dst):
+                result, message = _try_move_quiet(board, 'b6', dst, BLACK)
+                self.assertFalse(result)
+                self.assertIn("Invalid square", message)
+                self.assertEqual(board, original)
 
 
 class TestDirectionAndMoveTypes(unittest.TestCase):
@@ -313,46 +358,11 @@ class TestMain(unittest.TestCase):
                 main()
             self.assertTrue(out.getvalue().rstrip().endswith('Goodbye!'))
 
-
-class TestParseSquareEdge(unittest.TestCase):
-    def test_rank_zero_is_invalid(self):
-        self.assertIsNone(parse_square('b0'))
-
-    def test_fullwidth_characters_are_invalid(self):
-        self.assertIsNone(parse_square('ａ1'))
-
-    def test_non_digit_rank(self):
-        self.assertIsNone(parse_square('b0'))
-
-    def test_source_with_opponent_piece_is_rejected(self):
-        board = init_board()
-        board[2][1] = RED  # not black's piece
-        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
-        self.assertFalse(result)
-        self.assertIn("only move your own pieces (b)", message)
-
-    def test_own_piece_at_destination_blocks_move(self):
-        board = init_board()
-        board[2][1] = BLACK
-        board[3][0] = BLACK  # own piece blocks 'a5'
-        original = [row[:] for row in board]
-        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
-        self.assertFalse(result)
-        self.assertIn("occupied", message)
-        self.assertEqual(board, original)
-
-
-class TestTryMoveEdgeCases(unittest.TestCase):
-    def test_out_of_board_square_is_rejected(self):
-        board = init_board()
-        board[2][1] = BLACK
-        original = [row[:] for row in board]
-        for dst in ('i5', 'z1', 'a9'):
-            with self.subTest(dst=dst):
-                result, message = _try_move_quiet(board, 'b6', dst, BLACK)
-                self.assertFalse(result)
-                self.assertIn("Invalid square", message)
-                self.assertEqual(board, original)
+    def test_invalid_format_multiple_dashes(self):
+        # Multiple dashes should be rejected and not switch player.
+        prompts, output = self._run_main(['b6-a5-x', 'b6-a5', 'quit'])
+        self.assertIn("Invalid format: use 'src-dst'", output)
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
 
 if __name__ == '__main__':
