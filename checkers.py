@@ -8,11 +8,16 @@ mandatory-capture rules are intentionally omitted (see README.md).
 from __future__ import annotations
 
 BOARD_SIZE = 8
+EMPTY = '.'
+BLACK = 'b'
+RED = 'r'
+MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
+MAX_RANK = str(BOARD_SIZE)
 
 
 def init_board() -> list[list[str]]:
     """Return an empty BOARD_SIZE x BOARD_SIZE board (list of rows)."""
-    return [['.' for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
+    return [[EMPTY for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
 
 
 def starting_board() -> list[list[str]]:
@@ -24,24 +29,24 @@ def starting_board() -> list[list[str]]:
     Total of 12 black + 12 red pieces = 24 pieces on the board.
     """
     board = init_board()
+    home_rows = BOARD_SIZE // 2 - 1
     for i in range(BOARD_SIZE):
         for j in range(BOARD_SIZE):
             if (i + j) % 2 == 1:
-                if i < 3:
-                    board[i][j] = 'b'
-                elif i > 4:
-                    board[i][j] = 'r'
+                if i < home_rows:
+                    board[i][j] = BLACK
+                elif i >= BOARD_SIZE - home_rows:
+                    board[i][j] = RED
     return board
 
 
 def parse_square(square: object) -> tuple[int, int] | None:
-    """
-    Parse a single square string like 'b6' or 'a1' into (row, col) indices.
+    """Parse a square string like 'b6' or 'a1' into (row, col) indices.
 
-    Convention: rank 8 is the top row (index 0), rank 1 is the bottom row (index 7).
-    File letter a-h maps to column 0..7 from left to right.
-    Whitespace is stripped and letters are case-insensitive.
-    Returns (row, col) or None if the square is malformed/invalid.
+    Convention: rank 8 is the top row (index 0), rank 1 is the bottom row
+    (index 7). File letters a-h map to columns 0-7 from left to right.
+    Whitespace is stripped and letters are case-insensitive. Returns
+    (row, col) or None if the square is malformed/invalid.
     """
     if not isinstance(square, str):
         return None
@@ -49,27 +54,28 @@ def parse_square(square: object) -> tuple[int, int] | None:
     if len(square) != 2:
         return None
     file_char, rank_char = square[0], square[1]
-    if not ('a' <= file_char <= 'h'):
+    if not ('a' <= file_char <= MAX_FILE):
         return None
-    if not ('1' <= rank_char <= '8'):
+    if not ('1' <= rank_char <= MAX_RANK):
         return None
-    row = 8 - int(rank_char)  # invert rank: 8 -> 0, 1 -> 7
+    row = BOARD_SIZE - int(rank_char)  # invert rank: 8 -> 0, 1 -> 7
     col = ord(file_char) - ord('a')
     return row, col
 
 
 def print_board(board: list[list[str]]) -> None:
     """Print the current board in the classic layout."""
-    print("  a b c d e f g h")
+    header = "  " + " ".join(chr(ord('a') + col) for col in range(BOARD_SIZE))
+    print(header)
     for i, row in enumerate(board):
-        print(f"{8 - i} " + " ".join(row) + f" {8 - i}")
+        rank = BOARD_SIZE - i
+        print(f"{rank} " + " ".join(row) + f" {rank}")
 
 
 def try_move(
     board: list[list[str]], src: str, dst: str, player: str
 ) -> bool:
-    """
-    Validate and apply a *simple* diagonal move from src to dst.
+    """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
       - src and dst must be well-formed squares (file a-h + rank 1-8).
@@ -82,29 +88,37 @@ def try_move(
     src_info = parse_square(src)
     dst_info = parse_square(dst)
     if src_info is None or dst_info is None:
-        print("Invalid square: use a file letter (a-h) and a rank (1-8).")
+        invalid = []
+        if src_info is None:
+            invalid.append(f"source {src!r}")
+        if dst_info is None:
+            invalid.append(f"destination {dst!r}")
+        print(
+            f"Invalid square: {' and '.join(invalid)}; "
+            "use a file letter (a-h) and a rank (1-8)."
+        )
         return False
     sr, sc = src_info
     dr, dc = dst_info
     piece = board[sr][sc]
-    if piece == '.':
+    if piece == EMPTY:
         print(f"No piece at source {src}.")
         return False
     if piece != player:
         print(f"You may only move your own pieces ({player}).")
         return False
-    if board[dr][dc] != '.':
+    if abs(sr - dr) != 1 or abs(sc - dc) != 1:
+        print("Move must be exactly one square diagonally.")
+        return False
+    if board[dr][dc] != EMPTY:
         print(f"Destination {dst} is occupied.")
         return False
-    if abs(sr - dr) != 1 or abs(sc - dc) != 1:
-        print(f"Move must be exactly one square diagonally.")
-        return False
     board[dr][dc] = piece
-    board[sr][sc] = '.'
+    board[sr][sc] = EMPTY
     return True
 
 
-def main():
+def main() -> None:
     """Run the interactive checkers game.
 
     Black ('b') starts on the dark squares (row+col odd) of rows 0-2 (ranks 8-6);
@@ -114,12 +128,12 @@ def main():
     """
     board = starting_board()
 
-    player = 'b'
+    player = BLACK
     while True:
         print_board(board)
         try:
             prompt = input(f"Player {player} move (e.g., b6-a5): ").strip()
-        except EOFError:
+        except (EOFError, KeyboardInterrupt):
             print("Goodbye!")
             break
         if not prompt:
@@ -134,7 +148,7 @@ def main():
         src_str, dst_str = parts[0], parts[1]
         result = try_move(board, src_str, dst_str, player)
         if result:
-            player = 'r' if player == 'b' else 'b'
+            player = RED if player == BLACK else BLACK
 
 
 if __name__ == "__main__":
