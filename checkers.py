@@ -12,6 +12,7 @@ EMPTY = '.'
 BLACK = 'b'
 RED = 'r'
 MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
+MAX_RANK = BOARD_SIZE
 HOME_ROWS = BOARD_SIZE // 2 - 1
 
 
@@ -60,7 +61,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
     if len(rank_str) > 1 and rank_str[0] == '0':
         return None
     rank = int(rank_str)
-    if not (1 <= rank <= BOARD_SIZE):
+    if not (1 <= rank <= MAX_RANK):
         return None
     row = BOARD_SIZE - rank  # invert rank: 8 -> 0, 1 -> 7
     col = ord(file_char) - ord('a')
