@@ -39,12 +39,12 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square('h1'), (7, 7))
 
     def test_invalid_length(self):
-        for square in ('', 'b', 'b6x', 'a10'):
+        for square in ('', 'b', 'b6x', 'a10', 'b06'):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
 
     def test_invalid_characters(self):
-        for square in ('z9', 'A', 'i1', 'a0', '146', 'ａ1', 'a①'):
+        for square in ('z9', 'A', 'i1', 'a0', '146', 'ａ1', 'a①', 'ba', 'b-', 'b!'):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
 
@@ -56,20 +56,6 @@ class TestParseSquare(unittest.TestCase):
     def test_case_insensitive_spaces(self):
         self.assertEqual(parse_square(' b6 '), (2, 1))
         self.assertEqual(parse_square('H8'), (0, 7))
-
-
-class TestParseSquareEdge(unittest.TestCase):
-    def test_rank_zero_is_invalid(self):
-        self.assertIsNone(parse_square('b0'))
-
-    def test_fullwidth_characters_are_invalid(self):
-        self.assertIsNone(parse_square('ａ1'))
-
-    def test_non_digit_rank(self):
-        # Non-digit rank characters are invalid.
-        for square in ('ba', 'b-', 'b!'):
-            with self.subTest(square=square):
-                self.assertIsNone(parse_square(square))
 
 
 class TestInitBoard(unittest.TestCase):
@@ -170,25 +156,16 @@ class TestTryMove(unittest.TestCase):
         self.assertIn("only move your own pieces (b)", message)
 
     def test_dest_occupied(self):
-        board = init_board()
-        board[2][1] = BLACK
-        board[3][0] = BLACK  # own piece blocks destination 'a5'
-        original = [row[:] for row in board]
-        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
-        self.assertFalse(result)
-        self.assertIn("occupied", message)
-        self.assertEqual(board, original)
-
-    def test_dest_occupied_by_opponent(self):
-        """Destination occupied by an opponent piece should also be rejected."""
-        board = init_board()
-        board[2][1] = BLACK
-        board[3][0] = RED  # opponent's piece occupies destination 'a5'
-        original = [row[:] for row in board]
-        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
-        self.assertFalse(result)
-        self.assertIn("occupied", message)
-        self.assertEqual(board, original)
+        for occupant in (BLACK, RED):
+            with self.subTest(occupant=occupant):
+                board = init_board()
+                board[2][1] = BLACK
+                board[3][0] = occupant  # blocks destination 'a5'
+                original = [row[:] for row in board]
+                result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
+                self.assertFalse(result)
+                self.assertIn("occupied", message)
+                self.assertEqual(board, original)
 
     def test_not_diagonal(self):
         board = init_board()
@@ -223,11 +200,17 @@ class TestTryMove(unittest.TestCase):
         board = init_board()
         board[2][1] = BLACK
         original = [row[:] for row in board]
-        for src, dst in (('zz', 'a5'), ('b6', 'zz'), ('i1', 'a5'), ('b6', 'a0'), (123, 'a5')):
+        for src, dst, expected in (
+            ('zz', 'a5', "Invalid square: source"),
+            ('i1', 'a5', "Invalid square: source"),
+            (123, 'a5', "Invalid square: source"),
+            ('b6', 'zz', "Invalid square: destination"),
+            ('b6', 'a0', "Invalid square: destination"),
+        ):
             with self.subTest(src=src, dst=dst):
                 result, message = _try_move_quiet(board, src, dst, BLACK)
                 self.assertFalse(result)
-                self.assertIn("Invalid square", message)
+                self.assertIn(expected, message)
                 self.assertEqual(board, original)
 
     def test_board_unchanged_on_failed_move(self):
@@ -252,35 +235,22 @@ class TestTryMove(unittest.TestCase):
 
 class TestDirectionAndMoveTypes(unittest.TestCase):
     def test_all_four_diagonal_directions_allowed(self):
-        # 'b6' = (2, 1); its four diagonal neighbors are a7, c7, a5, c5.
-        for dst in ('a7', 'c7', 'a5', 'c5'):
-            with self.subTest(dst=dst):
-                board = init_board()
-                board[2][1] = BLACK
-                result, _ = _try_move_quiet(board, 'b6', dst, BLACK)
-                self.assertTrue(result)
-                self.assertEqual(board[2][1], EMPTY)
-                self.assertEqual(board[parse_square(dst)[0]][parse_square(dst)[1]], BLACK)
-
-    def test_black_moves_toward_low_ranks(self):
-        board = init_board()
-        board[2][1] = BLACK
-        self.assertTrue(_try_move_quiet(board, 'b6', 'a5', BLACK)[0])
-
-    def test_black_moves_toward_high_ranks(self):
-        board = init_board()
-        board[2][1] = BLACK
-        self.assertTrue(_try_move_quiet(board, 'b6', 'a7', BLACK)[0])
-
-    def test_red_moves_toward_high_ranks(self):
-        board = init_board()
-        board[3][0] = RED
-        self.assertTrue(_try_move_quiet(board, 'a5', 'b6', RED)[0])
-
-    def test_red_moves_toward_low_ranks(self):
-        board = init_board()
-        board[3][0] = RED
-        self.assertTrue(_try_move_quiet(board, 'a5', 'b4', RED)[0])
+        # Both colors may move forward and backward in all four diagonals.
+        cases = (
+            (BLACK, 'b6', ('a7', 'c7', 'a5', 'c5')),
+            (RED, 'c5', ('b6', 'd6', 'b4', 'd4')),
+        )
+        for piece, src, destinations in cases:
+            for dst in destinations:
+                with self.subTest(piece=piece, dst=dst):
+                    board = init_board()
+                    sr, sc = parse_square(src)
+                    board[sr][sc] = piece
+                    result, _ = _try_move_quiet(board, src, dst, piece)
+                    self.assertTrue(result)
+                    self.assertEqual(board[sr][sc], EMPTY)
+                    dr, dc = parse_square(dst)
+                    self.assertEqual(board[dr][dc], piece)
 
     def test_corner_moves(self):
         board = init_board()

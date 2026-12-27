@@ -12,8 +12,6 @@ EMPTY = '.'
 BLACK = 'b'
 RED = 'r'
 MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
-# MAX_RANK is a single character because ranks are parsed one digit at a time.
-MAX_RANK = str(BOARD_SIZE)
 HOME_ROWS = BOARD_SIZE // 2 - 1
 
 
@@ -52,14 +50,19 @@ def parse_square(square: object) -> tuple[int, int] | None:
     if not isinstance(square, str):
         return None
     square = square.strip().lower()
-    if len(square) != 2:
+    if len(square) < 2:
         return None
-    file_char, rank_char = square[0], square[1]
+    file_char, rank_str = square[0], square[1:]
     if not ('a' <= file_char <= MAX_FILE):
         return None
-    if not ('1' <= rank_char <= MAX_RANK):
+    if not all('0' <= ch <= '9' for ch in rank_str):
         return None
-    row = BOARD_SIZE - int(rank_char)  # invert rank: 8 -> 0, 1 -> 7
+    if len(rank_str) > 1 and rank_str[0] == '0':
+        return None
+    rank = int(rank_str)
+    if not (1 <= rank <= BOARD_SIZE):
+        return None
+    row = BOARD_SIZE - rank  # invert rank: 8 -> 0, 1 -> 7
     col = ord(file_char) - ord('a')
     return row, col
 
