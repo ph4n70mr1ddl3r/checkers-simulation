@@ -12,6 +12,7 @@ EMPTY = '.'
 BLACK = 'b'
 RED = 'r'
 MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
+# MAX_RANK is a single character because ranks are parsed one digit at a time.
 MAX_RANK = str(BOARD_SIZE)
 HOME_ROWS = BOARD_SIZE // 2 - 1
 
@@ -72,9 +73,7 @@ def print_board(board: list[list[str]]) -> None:
         print(f"{rank} " + " ".join(row) + f" {rank}")
 
 
-def try_move(
-    board: list[list[str]], src: str, dst: str, player: str
-) -> bool:
+def try_move(board: list[list[str]], src: str, dst: str, player: str) -> bool:
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
