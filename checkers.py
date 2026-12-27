@@ -13,6 +13,7 @@ BLACK = 'b'
 RED = 'r'
 MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
 MAX_RANK = str(BOARD_SIZE)
+HOME_ROWS = BOARD_SIZE // 2 - 1
 
 
 def init_board() -> list[list[str]]:
@@ -29,13 +30,12 @@ def starting_board() -> list[list[str]]:
     Total of 12 black + 12 red pieces = 24 pieces on the board.
     """
     board = init_board()
-    home_rows = BOARD_SIZE // 2 - 1
     for i in range(BOARD_SIZE):
         for j in range(BOARD_SIZE):
             if (i + j) % 2 == 1:
-                if i < home_rows:
+                if i < HOME_ROWS:
                     board[i][j] = BLACK
-                elif i >= BOARD_SIZE - home_rows:
+                elif i >= BOARD_SIZE - HOME_ROWS:
                     board[i][j] = RED
     return board
 
@@ -87,16 +87,11 @@ def try_move(
     """
     src_info = parse_square(src)
     dst_info = parse_square(dst)
-    if src_info is None or dst_info is None:
-        invalid = []
-        if src_info is None:
-            invalid.append(f"source {src!r}")
-        if dst_info is None:
-            invalid.append(f"destination {dst!r}")
-        print(
-            f"Invalid square: {' and '.join(invalid)}; "
-            "use a file letter (a-h) and a rank (1-8)."
-        )
+    if src_info is None:
+        print(f"Invalid square: source {src!r}")
+        return False
+    if dst_info is None:
+        print(f"Invalid square: destination {dst!r}")
         return False
     sr, sc = src_info
     dr, dc = dst_info
@@ -111,7 +106,7 @@ def try_move(
         print("Move must be exactly one square diagonally.")
         return False
     if board[dr][dc] != EMPTY:
-        print(f"Destination {dst} is occupied.")
+        print(f"Destination {dst} is occupied by {board[dr][dc]!r}.")
         return False
     board[dr][dc] = piece
     board[sr][sc] = EMPTY
