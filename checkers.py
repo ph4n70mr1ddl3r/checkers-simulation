@@ -17,10 +17,11 @@ MIN_RANK = 1
 MAX_RANK = BOARD_SIZE
 MIN_FILE = 'a'
 MAX_FILE = chr(ord(MIN_FILE) + BOARD_SIZE - 1)
-# Coordinate convention: row 0 is rank 8 (top), row 7 is rank 1 (bottom).
-# Column 0 is file 'a', column BOARD_SIZE-1 is file 'h'.
+# Coordinate convention: row 0 is rank MAX_RANK (top) and row BOARD_SIZE-1 is
+# rank MIN_RANK (bottom); column 0 is file MIN_FILE and column BOARD_SIZE-1 is
+# file MAX_FILE. On 8x8: rows 0-7 map to ranks 8-1, columns 0-7 to files a-h.
 # Rows per side (3 on 8x8), leaving BOARD_SIZE - 2*HOME_ROWS (2) empty middle rows:
-# black rows 0-2, red rows 5-7.
+# black rows 0 to HOME_ROWS-1, red rows BOARD_SIZE-HOME_ROWS to BOARD_SIZE-1.
 HOME_ROWS = (BOARD_SIZE - 2) // 2
 # Board column labels, from MIN_FILE through MAX_FILE.
 _COLUMNS = [chr(ord(MIN_FILE) + col) for col in range(BOARD_SIZE)]
@@ -48,6 +49,15 @@ __all__ = [
     "starting_board",
     "try_move",
 ]
+
+
+def _is_valid_board(board: object) -> bool:
+    """Return True if board is a BOARD_SIZE x BOARD_SIZE list of rows."""
+    return (
+        isinstance(board, list)
+        and len(board) == BOARD_SIZE
+        and all(isinstance(row, list) and len(row) == BOARD_SIZE for row in board)
+    )
 
 
 def is_diagonal_adjacent(sr: int, sc: int, dr: int, dc: int) -> bool:
@@ -84,22 +94,21 @@ def parse_square(square: object) -> tuple[int, int] | None:
 
     Convention: rank 8 is the top row (index 0), rank 1 is the bottom row
     (index 7). File letters a-h map to columns 0-7 from left to right.
-    Whitespace is stripped and letters are case-insensitive. Ranks are single
-    ASCII digits 1-8 with no leading zeros (e.g., '06' is rejected). Returns
-    (row, col) or None if the square is malformed/invalid.
+    Whitespace is stripped and letters are case-insensitive. Ranks must be a
+    single ASCII digit 1-8 (multi-character ranks such as '06' or '10' are
+    rejected). Returns (row, col) or None if the square is malformed/invalid.
     """
     if not isinstance(square, str):
         return None
     square = square.strip().lower()
-    if len(square) < 2:
+    if len(square) != 2:
+        # Squares are exactly one file letter plus one rank digit; reject
+        # longer strings (including multi-digit ranks such as '06') before
+        # int(), which can raise ValueError on very long digit strings under
+        # Python's int-string conversion limit.
         return None
-    file_char, rank_str = square[0], square[1:]
+    file_char, rank_str = square
     if not (MIN_FILE <= file_char <= MAX_FILE):
-        return None
-    if len(rank_str) != 1:
-        # Ranks are single digits 1-8; reject multi-digit strings (including
-        # leading zeros like '06') before int(), which raises ValueError on
-        # very long digit strings under Python's int-string conversion limit.
         return None
     if rank_str not in _DIGITS:
         return None
@@ -107,24 +116,31 @@ def parse_square(square: object) -> tuple[int, int] | None:
     if not (MIN_RANK <= rank <= MAX_RANK):
         return None
     # Invert rank: rank 8 is row 0 (top), rank 1 is row 7 (bottom).
-    row = BOARD_SIZE - rank
+    row = MAX_RANK - rank
     col = ord(file_char) - ord(MIN_FILE)
     return row, col
 
 
 def print_board(board: list[list[str]]) -> None:
-    """Print the current board in the classic layout."""
+    """Print the current board in the classic layout.
+
+    Raises ValueError if board is not a BOARD_SIZE x BOARD_SIZE list of rows.
+    """
+    if not _is_valid_board(board):
+        raise ValueError(f"Board must be a {BOARD_SIZE}x{BOARD_SIZE} list of rows.")
     header = "  " + " ".join(_COLUMNS)
     print(header)
     for i, row in enumerate(board):
-        rank = BOARD_SIZE - i
+        rank = MAX_RANK - i
         print(f"{rank} " + " ".join(row) + f" {rank}")
 
 
-def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[bool, str]:
+def try_move(board: list[list[str]], src: object, dst: object, player: str) -> tuple[bool, str]:
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
+      - board must be a BOARD_SIZE x BOARD_SIZE list of rows.
+      - player must be BLACK or RED.
       - src and dst must be well-formed squares (file a-h + rank 1-8);
         non-string values are rejected as malformed.
       - src must contain a piece belonging to `player`.
@@ -135,10 +151,12 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[b
     On failure, returns (False, reason) and leaves the board unchanged.
     Returns (True, "") if the move was applied.
     """
-    src_info = parse_square(src)
-    dst_info = parse_square(dst)
+    if not _is_valid_board(board):
+        return False, "Invalid board."
     if player not in (BLACK, RED):
         return False, f"Invalid player: {player!r}."
+    src_info = parse_square(src)
+    dst_info = parse_square(dst)
     if src_info is None:
         return False, f"Invalid square: source {src!r}."
     if dst_info is None:
@@ -165,9 +183,9 @@ def main() -> None:
     Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
     Players alternate turns; Black first. On your turn enter a move as 'src-dst'
-    (the prompt shows a legal example for the current color). The turn passes
-    to the opponent only when a move succeeds;
-    invalid input keeps the current player's turn.
+    (the prompt shows an opening-move example for the current color). The turn
+    passes to the opponent only when a move succeeds; invalid input keeps the
+    current player's turn.
     Type 'quit', 'q', or 'exit' to leave the game.
     """
     board = starting_board()

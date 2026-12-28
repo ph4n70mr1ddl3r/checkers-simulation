@@ -6,11 +6,11 @@ A simple command-line checkers game for two human players.
 
 - The board is 8×8, shown with columns `a`-`h` and ranks `1`-`8` (rank 8 is the top row, rank 1 the bottom row).
 - Black pieces (`b`) start on the dark squares (where row + column is odd) of rows 0–2 (ranks 8–6); red pieces (`r`) start on the dark squares of rows 5–7 (ranks 3–1). Rows 3–4 (ranks 5–4) are empty; there are 12 pieces per side (24 total).
-- Players alternate turns, Black first. On your turn enter a move as `src-dst`; the prompt shows a legal example for the current color (`b6-a5` for black, `a3-b4` for red).
-- **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the destination must be empty, and the two squares must differ by exactly one row and one column (|Δrow| == |Δcol| == 1). Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so all pieces stay on dark squares.
+- Players alternate turns, Black first. On your turn enter a move as `src-dst`; the prompt shows an example opening move for the current color (`b6-a5` for black, `a3-b4` for red).
+- **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the destination must be empty, and the two squares must differ by exactly one row and one column (|Δrow| == |Δcol| == 1). Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so on the standard starting board all pieces remain on dark squares.
 - Captures, jumps, kings, and mandatory-capture rules are intentionally omitted (see Notes & Limitations).
 - The turn passes to the opponent only when a move succeeds; invalid input leaves the board and the turn unchanged, and you are prompted again.
-- Square input is case-insensitive and tolerates surrounding whitespace (e.g., `B6 - a5` works).
+- Move input is case-insensitive and tolerates whitespace around the squares and dash (e.g., `B6 - a5` works).
 
 ## Running the Game
 
@@ -27,6 +27,6 @@ python3 -m unittest test_checkers -v
 ## Notes & Limitations
 
 - Only *simple* diagonal moves are supported; capture, jump, king, and promotion mechanics are not implemented, and the game does **not** detect a winner (play continues until a player quits).
-- Input format: `src-dst`. Splitting on `-` and stripping each part handles optional spaces around the dash; rank numbers must be single ASCII digits `1`-`8` with no leading zeros (e.g., `06` is rejected).
+- Input format: `src-dst`. Splitting on `-` and stripping each part handles optional spaces around the dash; ranks must be single ASCII digits `1`-`8` (multi-character ranks such as `06` or `10` are rejected).
 - Type `quit`, `q`, or `exit` to leave the game (EOF or Ctrl-C also exits).
 - Requires Python 3.7+ (postponed annotations); no third-party dependencies.

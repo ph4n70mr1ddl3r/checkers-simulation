@@ -27,6 +27,17 @@ from checkers import (
 )
 
 
+INVALID_BOARDS = (
+    [],
+    [[]],
+    [[EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE - 1)],
+    [[EMPTY] * (BOARD_SIZE - 1) for _ in range(BOARD_SIZE)],
+    tuple([EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE)),
+    [tuple([EMPTY] * BOARD_SIZE) for _ in range(BOARD_SIZE)],
+    None,
+)
+
+
 class TestParseSquare(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(parse_square('b6'), (2, 1))
@@ -39,7 +50,7 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square('h1'), (7, 7))
 
     def test_invalid_length(self):
-        for square in ('', 'b', 'b6x', 'a10', 'b06'):
+        for square in ('', 'b', 'b6x', 'a10', 'b06', 'b 6'):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
 
@@ -106,8 +117,8 @@ class TestStartingBoard(unittest.TestCase):
         self.assertEqual(red_pieces, 12)
         self.assertEqual(black_pieces + red_pieces, 24)
 
-        # Verify middle rows (3-4) are completely empty.
-        for i in range(3, 5):
+        # Verify middle rows are completely empty.
+        for i in range(HOME_ROWS, BOARD_SIZE - HOME_ROWS):
             for j in range(BOARD_SIZE):
                 self.assertEqual(board[i][j], EMPTY, f"Row {i} should be empty")
 
@@ -124,9 +135,9 @@ class TestStartingBoard(unittest.TestCase):
         for i in range(BOARD_SIZE):
             for j in range(BOARD_SIZE):
                 if (i + j) % 2 == 1:
-                    if i < 3:
+                    if i < HOME_ROWS:
                         self.assertEqual(board[i][j], BLACK)
-                    elif i > 4:
+                    elif i >= BOARD_SIZE - HOME_ROWS:
                         self.assertEqual(board[i][j], RED)
                     else:
                         self.assertEqual(board[i][j], EMPTY)
@@ -157,8 +168,38 @@ class TestPrintBoard(unittest.TestCase):
         # Rank 1 (row 7): r on a1, c1, e1, g1.
         self.assertEqual(lines[7], "1 r . r . r . r . 1")
 
+    def test_printed_cells_match_parse_square_coordinates(self):
+        board = starting_board()
+        with redirect_stdout(io.StringIO()) as out:
+            print_board(board)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], "  " + " ".join(chr(ord(MIN_FILE) + c) for c in range(BOARD_SIZE)))
+        for row in range(BOARD_SIZE):
+            rank = MAX_RANK - row
+            line = lines[row + 1]
+            self.assertEqual(line.split()[0], str(rank))
+            self.assertEqual(line.split()[-1], str(rank))
+            cells = line.split()[1:-1]
+            for col, cell in enumerate(cells):
+                square = chr(ord(MIN_FILE) + col) + str(rank)
+                self.assertEqual(parse_square(square), (row, col))
+                self.assertEqual(cell, board[row][col], f"Mismatch at {square}")
+
+    def test_invalid_board_raises(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)), redirect_stdout(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    print_board(board)
+
 
 class TestTryMove(unittest.TestCase):
+    def test_invalid_board_is_rejected(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)):
+                result, message = try_move(board, 'b6', 'a5', BLACK)
+                self.assertFalse(result)
+                self.assertIn('Invalid board', message)
+
     def test_no_piece_source(self):
         board = init_board()
         result, message = try_move(board, 'b6', 'a5', BLACK)
@@ -166,11 +207,15 @@ class TestTryMove(unittest.TestCase):
         self.assertIn("No piece at source 'b6'.", message)
 
     def test_invalid_player_is_rejected(self):
-        board = init_board()
-        result, message = try_move(board, 'b6', 'a5', 'x')
-        self.assertFalse(result)
-        self.assertIn("Invalid player", message)
-        self.assertEqual(board, init_board())
+        for player in ('x', BLACK.upper(), '', None, 1, []):
+            with self.subTest(player=player):
+                board = init_board()
+                board[2][1] = BLACK
+                original = [row[:] for row in board]
+                result, message = try_move(board, 'b6', 'a5', player)
+                self.assertFalse(result)
+                self.assertIn("Invalid player", message)
+                self.assertEqual(board, original)
 
     def test_wrong_player(self):
         board = init_board()
@@ -247,6 +292,7 @@ class TestTryMove(unittest.TestCase):
             (123, 'a5', "Invalid square: source"),
             ('b6', 'zz', "Invalid square: destination"),
             ('b6', 'a0', "Invalid square: destination"),
+            ('b6', 123, "Invalid square: destination"),
         ):
             with self.subTest(src=src, dst=dst):
                 result, message = try_move(board, src, dst, BLACK)
@@ -353,8 +399,8 @@ class TestMain(unittest.TestCase):
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
     def test_empty_input_is_ignored(self):
-        prompts, output = self._run_main(['', 'quit'])
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b'])
+        prompts, output = self._run_main(['', '   ', 'quit'])
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b'])
         self.assertNotIn('Invalid', output)
 
     def test_quit_commands(self):
@@ -387,11 +433,11 @@ class TestMain(unittest.TestCase):
         self.assertIn("Invalid format: use 'src-dst'", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
-    def test_prompt_example_is_legal_for_current_player(self):
+    def test_prompt_shows_opening_example_for_current_player(self):
         prompts, _ = self._run_main(['b6-a5', 'quit'])
         self.assertIn('e.g., b6-a5', prompts[0])
         self.assertIn('e.g., a3-b4', prompts[1])
-        # Each example is a valid opening move for the player whose turn it is.
+        # Each opening example is a valid move on the starting board for that color.
         self.assertTrue(try_move(starting_board(), 'b6', 'a5', BLACK)[0])
         self.assertTrue(try_move(starting_board(), 'a3', 'b4', RED)[0])
 
@@ -403,6 +449,11 @@ class TestAllConsistency(unittest.TestCase):
         import checkers
 
         self.assertEqual(checkers.__all__, sorted(checkers.__all__))
+
+    def test_all_has_no_duplicates(self):
+        import checkers
+
+        self.assertEqual(len(checkers.__all__), len(set(checkers.__all__)))
 
     def test_all_names_exist(self):
         import checkers
