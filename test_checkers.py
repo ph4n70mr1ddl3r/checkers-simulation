@@ -34,6 +34,11 @@ INVALID_BOARDS = (
     [[EMPTY] * (BOARD_SIZE - 1) for _ in range(BOARD_SIZE)],
     tuple([EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE)),
     [tuple([EMPTY] * BOARD_SIZE) for _ in range(BOARD_SIZE)],
+    [[None] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [[123] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [[''] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [['x'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [['bb'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     None,
 )
 

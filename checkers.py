@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A simple text-based checkers game for two human players.
 
-Only simple diagonal moves are supported; captures, jumps, kings, and
-mandatory-capture rules are intentionally omitted (see README.md).
+Only simple diagonal moves are supported; captures, jumps, kings, promotion,
+and mandatory-capture rules are intentionally omitted (see README.md).
 """
 
 from __future__ import annotations
@@ -52,11 +52,19 @@ __all__ = [
 
 
 def _is_valid_board(board: object) -> bool:
-    """Return True if board is a BOARD_SIZE x BOARD_SIZE list of rows."""
+    """Return True if board is a BOARD_SIZE x BOARD_SIZE list of rows.
+
+    Each cell must be one of EMPTY, BLACK, or RED.
+    """
     return (
         isinstance(board, list)
         and len(board) == BOARD_SIZE
-        and all(isinstance(row, list) and len(row) == BOARD_SIZE for row in board)
+        and all(
+            isinstance(row, list)
+            and len(row) == BOARD_SIZE
+            and all(cell in (EMPTY, BLACK, RED) for cell in row)
+            for row in board
+        )
     )
 
 
@@ -124,10 +132,14 @@ def parse_square(square: object) -> tuple[int, int] | None:
 def print_board(board: list[list[str]]) -> None:
     """Print the current board in the classic layout.
 
-    Raises ValueError if board is not a BOARD_SIZE x BOARD_SIZE list of rows.
+    Raises ValueError if board is not a BOARD_SIZE x BOARD_SIZE list of rows
+    containing only EMPTY, BLACK, or RED cells.
     """
     if not _is_valid_board(board):
-        raise ValueError(f"Board must be a {BOARD_SIZE}x{BOARD_SIZE} list of rows.")
+        raise ValueError(
+            f"Board must be a {BOARD_SIZE}x{BOARD_SIZE} list of rows containing "
+            "only EMPTY, BLACK, or RED cells."
+        )
     header = "  " + " ".join(_COLUMNS)
     print(header)
     for i, row in enumerate(board):
@@ -139,7 +151,8 @@ def try_move(board: list[list[str]], src: object, dst: object, player: str) -> t
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
-      - board must be a BOARD_SIZE x BOARD_SIZE list of rows.
+      - board must be a BOARD_SIZE x BOARD_SIZE list of rows containing only
+        EMPTY, BLACK, or RED cells.
       - player must be BLACK or RED.
       - src and dst must be well-formed squares (file a-h + rank 1-8);
         non-string values are rejected as malformed.
@@ -186,7 +199,8 @@ def main() -> None:
     (the prompt shows an opening-move example for the current color). The turn
     passes to the opponent only when a move succeeds; invalid input keeps the
     current player's turn.
-    Type 'quit', 'q', or 'exit' to leave the game.
+    Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game.
+    Blank input is ignored and re-prompts without changing the turn.
     """
     board = starting_board()
 
