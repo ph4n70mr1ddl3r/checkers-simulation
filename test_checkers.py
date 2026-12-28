@@ -21,10 +21,8 @@ from checkers import (
 
 
 def _try_move_quiet(board, src, dst, player):
-    """Call try_move while capturing its printed feedback."""
-    with redirect_stdout(io.StringIO()) as out:
-        result = try_move(board, src, dst, player)
-    return result, out.getvalue()
+    """Call try_move; returns (result, message)."""
+    return try_move(board, src, dst, player)
 
 
 class TestParseSquare(unittest.TestCase):

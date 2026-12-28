@@ -77,7 +77,7 @@ def print_board(board: list[list[str]]) -> None:
         print(f"{rank} " + " ".join(row) + f" {rank}")
 
 
-def try_move(board: list[list[str]], src: str, dst: str, player: str) -> bool:
+def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[bool, str]:
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
@@ -87,35 +87,29 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> bool:
     Pieces may move in any of the four diagonal directions (forward and
     backward are both allowed). Captures are not supported.
 
-    On failure, prints a human-readable reason and leaves the board
-    unchanged. Return True if the move was applied, False otherwise.
+    On failure, returns (False, reason) and leaves the board unchanged.
+    Returns (True, "") if the move was applied.
     """
     src_info = parse_square(src)
     dst_info = parse_square(dst)
     if src_info is None:
-        print(f"Invalid square: source {src!r}.")
-        return False
+        return False, f"Invalid square: source {src!r}."
     if dst_info is None:
-        print(f"Invalid square: destination {dst!r}.")
-        return False
+        return False, f"Invalid square: destination {dst!r}."
     sr, sc = src_info
     dr, dc = dst_info
     piece = board[sr][sc]
     if piece == EMPTY:
-        print(f"No piece at source {src}.")
-        return False
+        return False, f"No piece at source {src}."
     if piece != player:
-        print(f"You may only move your own pieces ({player}).")
-        return False
+        return False, f"You may only move your own pieces ({player})."
     if abs(sr - dr) != 1 or abs(sc - dc) != 1:
-        print("Move must be exactly one square diagonally.")
-        return False
+        return False, "Move must be exactly one square diagonally."
     if board[dr][dc] != EMPTY:
-        print(f"Destination {dst} is occupied by {board[dr][dc]!r}.")
-        return False
+        return False, f"Destination {dst} is occupied by {board[dr][dc]!r}."
     board[dr][dc] = piece
     board[sr][sc] = EMPTY
-    return True
+    return True, ""
 
 
 def main() -> None:
@@ -148,9 +142,11 @@ def main() -> None:
             print("Invalid format: use 'src-dst' (e.g., b6-a5).")
             continue
         src_str, dst_str = parts[0], parts[1]
-        result = try_move(board, src_str, dst_str, player)
+        result, message = try_move(board, src_str, dst_str, player)
         if result:
             player = RED if player == BLACK else BLACK
+        else:
+            print(message)
 
 
 if __name__ == "__main__":
