@@ -127,6 +127,8 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[b
     """
     src_info = parse_square(src)
     dst_info = parse_square(dst)
+    if player not in (BLACK, RED):
+        return False, f"Invalid player: {player!r}."
     if src_info is None:
         return False, f"Invalid square: source {src!r}."
     if dst_info is None:

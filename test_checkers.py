@@ -139,6 +139,13 @@ class TestTryMove(unittest.TestCase):
         self.assertFalse(result)
         self.assertIn("No piece at source", message)
 
+    def test_invalid_player_is_rejected(self):
+        board = init_board()
+        result, message = try_move(board, 'b6', 'a5', 'x')
+        self.assertFalse(result)
+        self.assertIn("Invalid player", message)
+        self.assertEqual(board, init_board())
+
     def test_wrong_player(self):
         board = init_board()
         board[2][1] = BLACK
@@ -334,6 +341,14 @@ class TestMain(unittest.TestCase):
             with self.subTest(error=error), patch('builtins.input', side_effect=error), redirect_stdout(io.StringIO()) as out:
                 main()
             self.assertTrue(out.getvalue().rstrip().endswith('Goodbye!'))
+
+    def test_multiturn_gameplay(self):
+        # End-to-end: black moves b6-a5, red tries d6-c5 (wrong piece), black
+        # then red moves a3-b4, quit. Valid moves alternate turns correctly.
+        prompts, output = self._run_main(['b6-a5','d6-c5','a3-b4','quit'])
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'r', 'r', 'b'])
+        self.assertIn('only move your own pieces (r)', output)
+        self.assertTrue(output.rstrip().endswith('Goodbye!'))
 
     def test_invalid_format_multiple_dashes(self):
         # Multiple dashes should be rejected and not switch player.
