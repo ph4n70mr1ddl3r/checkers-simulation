@@ -230,8 +230,9 @@ class TestTryMove(unittest.TestCase):
     def test_valid_move(self):
         board = init_board()
         board[2][1] = BLACK
-        result, _ = try_move(board, 'b6', 'a5', BLACK)
+        result, message = try_move(board, 'b6', 'a5', BLACK)
         self.assertTrue(result)
+        self.assertEqual(message, "")
         # 'b6' -> row 2, col 1; 'a5' -> row 3, col 0
         self.assertEqual(board[3][0], BLACK)
         self.assertEqual(board[2][1], EMPTY)
@@ -386,9 +387,17 @@ class TestMain(unittest.TestCase):
         self.assertIn("Invalid format: use 'src-dst'", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
+    def test_prompt_example_is_legal_for_current_player(self):
+        prompts, _ = self._run_main(['b6-a5', 'quit'])
+        self.assertIn('e.g., b6-a5', prompts[0])
+        self.assertIn('e.g., a3-b4', prompts[1])
+        # Each example is a valid opening move for the player whose turn it is.
+        self.assertTrue(try_move(starting_board(), 'b6', 'a5', BLACK)[0])
+        self.assertTrue(try_move(starting_board(), 'a3', 'b4', RED)[0])
+
 
 class TestAllConsistency(unittest.TestCase):
-    """Checks that __all__ matches module-level names and stays sorted."""
+    """Checks constants, version, and that __all__ matches the public API."""
 
     def test_all_is_sorted(self):
         import checkers
@@ -403,6 +412,40 @@ class TestAllConsistency(unittest.TestCase):
                 hasattr(checkers, name),
                 f"{name!r} is listed in __all__ but does not exist",
             )
+
+    def test_all_exports_full_public_api(self):
+        import ast
+        import checkers
+
+        with open(checkers.__file__, encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+        defined = set()
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        defined.add(target.id)
+        public = {name for name in defined if not name.startswith('_')}
+        public.add('__version__')
+        self.assertEqual(set(checkers.__all__), public)
+
+    def test_constants_are_consistent(self):
+        self.assertEqual(BOARD_SIZE, 8)
+        self.assertEqual(MIN_RANK, 1)
+        self.assertEqual(MAX_RANK, BOARD_SIZE)
+        self.assertEqual(MIN_FILE, 'a')
+        self.assertEqual(MAX_FILE, chr(ord(MIN_FILE) + BOARD_SIZE - 1))
+        self.assertEqual(HOME_ROWS, 3)
+        self.assertEqual(BOARD_SIZE - 2 * HOME_ROWS, 2)
+
+    def test_version_is_exported(self):
+        import checkers
+
+        self.assertIsInstance(__version__, str)
+        self.assertTrue(__version__)
+        self.assertIn('__version__', checkers.__all__)
 
 
 if __name__ == '__main__':
