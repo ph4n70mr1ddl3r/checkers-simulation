@@ -30,6 +30,7 @@ python3 -m unittest test_checkers -v
 - Only *simple* diagonal moves are supported. Capture, jump, king, and promotion mechanics are not implemented.
 - Initial setup places black (`b`) on the dark squares (row + column odd) of rows 0–2 and red (`r`) on the dark squares of rows 5–7; all other squares are empty at start.
 - Input format: `src-dst`. Splitting on `-` and stripping each part handles optional spaces around the dash.
+- Rank numbers must be single digits `1`-`8` with no leading zeros (e.g. `06` is rejected).
 - Requires Python 3; no third-party dependencies.
 - The game does **not** detect a winner; play continues until a player quits.
 - Type `quit`, `q`, or `exit` to leave the game (EOF or Ctrl-C also exits).

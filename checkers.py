@@ -17,6 +17,10 @@ MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
 # Coordinate convention: row 0 is rank 8 (top), row 7 is rank 1 (bottom).
 # Column 0 is file 'a', column BOARD_SIZE-1 is file 'h'.
 HOME_ROWS = BOARD_SIZE // 2 - 1
+# Board column labels, matching MAX_FILE.
+_COLUMNS = [chr(ord('a') + col) for col in range(BOARD_SIZE)]
+# ASCII digits only; `str.isdigit()` would also accept Unicode digits like '①'.
+_DIGITS = frozenset("0123456789")
 
 __all__ = [
     "BOARD_SIZE",
@@ -81,21 +85,23 @@ def parse_square(square: object) -> tuple[int, int] | None:
     file_char, rank_str = square[0], square[1:]
     if not ('a' <= file_char <= MAX_FILE):
         return None
-    if not all('0' <= ch <= '9' for ch in rank_str):
+    if not all(ch in _DIGITS for ch in rank_str):
         return None
     if len(rank_str) > 1 and rank_str[0] == '0':
+        # Reject leading zeros such as '06' or '08'; ranks are 1-8.
         return None
     rank = int(rank_str)
     if not (MIN_RANK <= rank <= MAX_RANK):
         return None
-    row = BOARD_SIZE - rank  # invert rank: 8 -> 0, 1 -> 7
+    # Invert rank: rank 8 is row 0 (top), rank 1 is row 7 (bottom).
+    row = BOARD_SIZE - rank
     col = ord(file_char) - ord('a')
     return row, col
 
 
 def print_board(board: list[list[str]]) -> None:
     """Print the current board in the classic layout."""
-    header = "  " + " ".join(chr(ord('a') + col) for col in range(BOARD_SIZE))
+    header = "  " + " ".join(_COLUMNS[col] for col in range(BOARD_SIZE))
     print(header)
     for i, row in enumerate(board):
         rank = BOARD_SIZE - i
