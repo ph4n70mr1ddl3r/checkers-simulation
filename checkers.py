@@ -7,6 +7,8 @@ mandatory-capture rules are intentionally omitted (see README.md).
 
 from __future__ import annotations
 
+__version__ = "1.0.0"
+
 BOARD_SIZE = 8
 EMPTY = '.'
 BLACK = 'b'
@@ -24,8 +26,8 @@ _DIGITS = frozenset("0123456789")
 
 __all__ = [
     "BOARD_SIZE",
-    "EMPTY",
     "BLACK",
+    "EMPTY",
     "RED",
     "MIN_RANK",
     "MAX_RANK",
