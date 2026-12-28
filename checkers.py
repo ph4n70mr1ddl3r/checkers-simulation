@@ -18,6 +18,28 @@ MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
 # Column 0 is file 'a', column BOARD_SIZE-1 is file 'h'.
 HOME_ROWS = BOARD_SIZE // 2 - 1
 
+__all__ = [
+    "BOARD_SIZE",
+    "EMPTY",
+    "BLACK",
+    "RED",
+    "MIN_RANK",
+    "MAX_RANK",
+    "MAX_FILE",
+    "HOME_ROWS",
+    "init_board",
+    "starting_board",
+    "parse_square",
+    "print_board",
+    "try_move",
+    "main",
+]
+
+
+def is_diagonal_adjacent(sr: int, sc: int, dr: int, dc: int) -> bool:
+    """Return True if (sr, sc) and (dr, dc) are exactly one diagonal step apart."""
+    return abs(sr - dr) == 1 and abs(sc - dc) == 1
+
 
 def init_board() -> list[list[str]]:
     """Return an empty BOARD_SIZE x BOARD_SIZE board (list of rows)."""
@@ -64,7 +86,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
     if len(rank_str) > 1 and rank_str[0] == '0':
         return None
     rank = int(rank_str)
-    if not (1 <= rank <= MAX_RANK):
+    if not (MIN_RANK <= rank <= MAX_RANK):
         return None
     row = BOARD_SIZE - rank  # invert rank: 8 -> 0, 1 -> 7
     col = ord(file_char) - ord('a')
@@ -106,7 +128,7 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[b
         return False, f"No piece at source {src}."
     if piece != player:
         return False, f"You may only move your own pieces ({player})."
-    if abs(sr - dr) != 1 or abs(sc - dc) != 1:
+    if not is_diagonal_adjacent(sr, sc, dr, dc):
         return False, "Move must be exactly one square diagonally."
     if board[dr][dc] != EMPTY:
         return False, f"Destination {dst} is occupied by {board[dr][dc]!r}."
