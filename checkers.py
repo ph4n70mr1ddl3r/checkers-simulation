@@ -16,7 +16,7 @@ MAX_RANK = BOARD_SIZE
 MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
 # Coordinate convention: row 0 is rank 8 (top), row 7 is rank 1 (bottom).
 # Column 0 is file 'a', column BOARD_SIZE-1 is file 'h'.
-HOME_ROWS = BOARD_SIZE // 2 - 1
+HOME_ROWS = BOARD_SIZE // 2 - 1  # home rows per side: black rows 0-2, red rows 5-7
 # Board column labels, matching MAX_FILE.
 _COLUMNS = [chr(ord('a') + col) for col in range(BOARD_SIZE)]
 # ASCII digits only; `str.isdigit()` would also accept Unicode digits like '①'.
@@ -33,6 +33,7 @@ __all__ = [
     "HOME_ROWS",
     "init_board",
     "starting_board",
+    "is_diagonal_adjacent",
     "parse_square",
     "print_board",
     "try_move",
