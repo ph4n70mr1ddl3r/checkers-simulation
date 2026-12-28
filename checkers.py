@@ -15,12 +15,17 @@ BLACK = 'b'
 RED = 'r'
 MIN_RANK = 1
 MAX_RANK = BOARD_SIZE
-MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
+MIN_FILE = 'a'
+MAX_FILE = chr(ord(MIN_FILE) + BOARD_SIZE - 1)
 # Coordinate convention: row 0 is rank 8 (top), row 7 is rank 1 (bottom).
 # Column 0 is file 'a', column BOARD_SIZE-1 is file 'h'.
-HOME_ROWS = BOARD_SIZE // 2 - 1  # home rows per side: black rows 0-2, red rows 5-7
-# Board column labels, matching MAX_FILE.
-_COLUMNS = [chr(ord('a') + col) for col in range(BOARD_SIZE)]
+# Rows per side (3 on 8x8), leaving BOARD_SIZE - 2*HOME_ROWS (2) empty middle rows:
+# black rows 0-2, red rows 5-7.
+HOME_ROWS = (BOARD_SIZE - 2) // 2
+# Board column labels, from MIN_FILE through MAX_FILE.
+_COLUMNS = [chr(ord(MIN_FILE) + col) for col in range(BOARD_SIZE)]
+# Legal opening move for each color, used as the interactive prompt example.
+_EXAMPLE_MOVES = {BLACK: "b6-a5", RED: "a3-b4"}
 # ASCII digits only; `str.isdigit()` would also accept Unicode digits like '①'.
 _DIGITS = frozenset("0123456789")
 
@@ -31,6 +36,7 @@ __all__ = [
     "HOME_ROWS",
     "MAX_FILE",
     "MAX_RANK",
+    "MIN_FILE",
     "MIN_RANK",
     "RED",
     "__version__",
@@ -78,7 +84,8 @@ def parse_square(square: object) -> tuple[int, int] | None:
 
     Convention: rank 8 is the top row (index 0), rank 1 is the bottom row
     (index 7). File letters a-h map to columns 0-7 from left to right.
-    Whitespace is stripped and letters are case-insensitive. Returns
+    Whitespace is stripped and letters are case-insensitive. Ranks are single
+    ASCII digits 1-8 with no leading zeros (e.g., '06' is rejected). Returns
     (row, col) or None if the square is malformed/invalid.
     """
     if not isinstance(square, str):
@@ -87,19 +94,21 @@ def parse_square(square: object) -> tuple[int, int] | None:
     if len(square) < 2:
         return None
     file_char, rank_str = square[0], square[1:]
-    if not ('a' <= file_char <= MAX_FILE):
+    if not (MIN_FILE <= file_char <= MAX_FILE):
         return None
-    if not all(ch in _DIGITS for ch in rank_str):
+    if len(rank_str) != 1:
+        # Ranks are single digits 1-8; reject multi-digit strings (including
+        # leading zeros like '06') before int(), which raises ValueError on
+        # very long digit strings under Python's int-string conversion limit.
         return None
-    if len(rank_str) > 1 and rank_str[0] == '0':
-        # Reject leading zeros such as '06' or '08'; ranks are 1-8.
+    if rank_str not in _DIGITS:
         return None
     rank = int(rank_str)
     if not (MIN_RANK <= rank <= MAX_RANK):
         return None
     # Invert rank: rank 8 is row 0 (top), rank 1 is row 7 (bottom).
     row = BOARD_SIZE - rank
-    col = ord(file_char) - ord('a')
+    col = ord(file_char) - ord(MIN_FILE)
     return row, col
 
 
@@ -116,9 +125,10 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[b
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
-      - src and dst must be well-formed squares (file a-h + rank 1-8).
+      - src and dst must be well-formed squares (file a-h + rank 1-8);
+        non-string values are rejected as malformed.
       - src must contain a piece belonging to `player`.
-      - dst must be empty and diagonally adjacent (|Δrow|, |Δcol| == 1).
+      - dst must be empty and diagonally adjacent (|Δrow| == |Δcol| == 1).
     Pieces may move in any of the four diagonal directions (forward and
     backward are both allowed). Captures are not supported.
 
@@ -137,13 +147,13 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[b
     dr, dc = dst_info
     piece = board[sr][sc]
     if piece == EMPTY:
-        return False, f"No piece at source {src}."
+        return False, f"No piece at source {src!r}."
     if piece != player:
         return False, f"You may only move your own pieces ({player})."
     if not is_diagonal_adjacent(sr, sc, dr, dc):
         return False, "Move must be exactly one square diagonally."
     if board[dr][dc] != EMPTY:
-        return False, f"Destination {dst} is occupied by {board[dr][dc]!r}."
+        return False, f"Destination {dst!r} is occupied by {board[dr][dc]!r}."
     board[dr][dc] = piece
     board[sr][sc] = EMPTY
     return True, ""
@@ -152,10 +162,11 @@ def try_move(board: list[list[str]], src: str, dst: str, player: str) -> tuple[b
 def main() -> None:
     """Run the interactive checkers game.
 
-    Black ('b') starts on the dark squares (row+col odd) of rows 0-2 (ranks 8-6);
-    red ('r') starts on the same dark squares of rows 5-7 (ranks 3-1).
+    Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
+    (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
     Players alternate turns; Black first. On your turn enter a move as 'src-dst'
-    (e.g., 'b6-a5'). The turn passes to the opponent only when a move succeeds;
+    (the prompt shows a legal example for the current color). The turn passes
+    to the opponent only when a move succeeds;
     invalid input keeps the current player's turn.
     Type 'quit', 'q', or 'exit' to leave the game.
     """
@@ -164,8 +175,9 @@ def main() -> None:
     player = BLACK
     while True:
         print_board(board)
+        example = _EXAMPLE_MOVES[player]
         try:
-            prompt = input(f"Player {player} move (e.g., b6-a5): ").strip()
+            prompt = input(f"Player {player} move (e.g., {example}): ").strip()
         except (EOFError, KeyboardInterrupt):
             print("Goodbye!")
             break
@@ -176,7 +188,7 @@ def main() -> None:
             break
         parts = [p.strip() for p in prompt.split('-')]
         if len(parts) != 2:
-            print("Invalid format: use 'src-dst' (e.g., b6-a5).")
+            print(f"Invalid format: use 'src-dst' (e.g., {example}).")
             continue
         src_str, dst_str = parts[0], parts[1]
         result, message = try_move(board, src_str, dst_str, player)

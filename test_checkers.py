@@ -10,8 +10,15 @@ from checkers import (
     BOARD_SIZE,
     BLACK,
     EMPTY,
+    HOME_ROWS,
+    MAX_FILE,
+    MAX_RANK,
+    MIN_FILE,
+    MIN_RANK,
     RED,
+    __version__,
     init_board,
+    is_diagonal_adjacent,
     main,
     parse_square,
     print_board,
@@ -54,6 +61,25 @@ class TestParseSquare(unittest.TestCase):
         for square in ('   ', '\t\n'):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
+
+    def test_long_digit_rank_is_rejected(self):
+        # Must return None instead of raising ValueError from int() on very
+        # long digit strings (Python's int-string conversion digit limit).
+        for square in ('a' + '1' * 5000, 'a' + '0' * 5000 + '1'):
+            with self.subTest(rank_length=len(square) - 1):
+                self.assertIsNone(parse_square(square))
+
+
+class TestIsDiagonalAdjacent(unittest.TestCase):
+    def test_single_diagonal_steps(self):
+        for dr, dc in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            with self.subTest(dr=dr, dc=dc):
+                self.assertTrue(is_diagonal_adjacent(3, 3, 3 + dr, 3 + dc))
+
+    def test_non_diagonal_steps(self):
+        for dst in ((3, 3), (4, 3), (3, 4), (5, 5), (4, 5), (2, 1)):
+            with self.subTest(dst=dst):
+                self.assertFalse(is_diagonal_adjacent(3, 3, *dst))
 
 
 class TestInitBoard(unittest.TestCase):
@@ -137,7 +163,7 @@ class TestTryMove(unittest.TestCase):
         board = init_board()
         result, message = try_move(board, 'b6', 'a5', BLACK)
         self.assertFalse(result)
-        self.assertIn("No piece at source", message)
+        self.assertIn("No piece at source 'b6'.", message)
 
     def test_invalid_player_is_rejected(self):
         board = init_board()
@@ -169,7 +195,7 @@ class TestTryMove(unittest.TestCase):
                 original = [row[:] for row in board]
                 result, message = try_move(board, 'b6', 'a5', BLACK)
                 self.assertFalse(result)
-                self.assertIn("occupied", message)
+                self.assertIn("Destination 'a5' is occupied", message)
                 self.assertEqual(board, original)
 
     def test_not_diagonal(self):
@@ -343,11 +369,15 @@ class TestMain(unittest.TestCase):
             self.assertTrue(out.getvalue().rstrip().endswith('Goodbye!'))
 
     def test_multiturn_gameplay(self):
-        # End-to-end: black moves b6-a5, red tries d6-c5 (wrong piece), black
-        # then red moves a3-b4, quit. Valid moves alternate turns correctly.
-        prompts, output = self._run_main(['b6-a5','d6-c5','a3-b4','quit'])
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'r', 'r', 'b'])
-        self.assertIn('only move your own pieces (r)', output)
+        # Several consecutive successful moves by both sides update the board
+        # and keep alternating turns.
+        prompts, output = self._run_main([
+            'b6-a5', 'a3-b4', 'd6-c5', 'c3-d4', 'quit',
+        ])
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'r', 'b', 'r', 'b'])
+        self.assertNotIn('Invalid', output)
+        self.assertIn('5 b . b . . . . . 5', output)  # black on a5 and c5
+        self.assertIn('4 . r . r . . . . 4', output)  # red on b4 and d4
         self.assertTrue(output.rstrip().endswith('Goodbye!'))
 
     def test_invalid_format_multiple_dashes(self):
