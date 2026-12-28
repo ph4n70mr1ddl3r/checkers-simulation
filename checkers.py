@@ -11,8 +11,11 @@ BOARD_SIZE = 8
 EMPTY = '.'
 BLACK = 'b'
 RED = 'r'
-MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
+MIN_RANK = 1
 MAX_RANK = BOARD_SIZE
+MAX_FILE = chr(ord('a') + BOARD_SIZE - 1)
+# Coordinate convention: row 0 is rank 8 (top), row 7 is rank 1 (bottom).
+# Column 0 is file 'a', column BOARD_SIZE-1 is file 'h'.
 HOME_ROWS = BOARD_SIZE // 2 - 1
 
 

@@ -11,7 +11,7 @@ A simple command-line checkers game for two human players.
 - **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the destination must be empty, and the two squares must differ by exactly one row and one column (|Δrow|, |Δcol| == 1). Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so all pieces stay on dark squares.
 - Captures, jumps, kings, and mandatory-capture rules are intentionally omitted (see Limitations).
 - You may only move your own pieces; invalid moves leave the board and the turn unchanged, and you are asked again.
-- Square input is case-insensitive and tolerates surrounding whitespace (e.g., `B6 - a5` works).
+- Square input is case-insensitive and tolerates surrounding whitespace (e.g., `B6 - a5` works). Rank numbers use the standard checkers convention: rank 8 is the top row, rank 1 is the bottom row.
 
 ## Running the Game
 
