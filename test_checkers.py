@@ -20,11 +20,6 @@ from checkers import (
 )
 
 
-def _try_move_quiet(board, src, dst, player):
-    """Call try_move; returns (result, message)."""
-    return try_move(board, src, dst, player)
-
-
 class TestParseSquare(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(parse_square('b6'), (2, 1))
@@ -42,7 +37,7 @@ class TestParseSquare(unittest.TestCase):
                 self.assertIsNone(parse_square(square))
 
     def test_invalid_characters(self):
-        for square in ('z9', 'A', 'i1', 'a0', '146', 'ａ1', 'a①', 'ba', 'b-', 'b!'):
+        for square in ('z9', 'A', 'i1', 'a0', 'a9', '146', 'ａ1', 'a①', 'ba', 'b-', 'b!'):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
 
@@ -54,6 +49,11 @@ class TestParseSquare(unittest.TestCase):
     def test_case_insensitive_spaces(self):
         self.assertEqual(parse_square(' b6 '), (2, 1))
         self.assertEqual(parse_square('H8'), (0, 7))
+
+    def test_whitespace_only(self):
+        for square in ('   ', '\t\n'):
+            with self.subTest(square=square):
+                self.assertIsNone(parse_square(square))
 
 
 class TestInitBoard(unittest.TestCase):
@@ -135,21 +135,21 @@ class TestPrintBoard(unittest.TestCase):
 class TestTryMove(unittest.TestCase):
     def test_no_piece_source(self):
         board = init_board()
-        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
+        result, message = try_move(board, 'b6', 'a5', BLACK)
         self.assertFalse(result)
         self.assertIn("No piece at source", message)
 
     def test_wrong_player(self):
         board = init_board()
         board[2][1] = BLACK
-        result, message = _try_move_quiet(board, 'b6', 'a5', RED)
+        result, message = try_move(board, 'b6', 'a5', RED)
         self.assertFalse(result)
         self.assertIn("only move your own pieces", message)
 
     def test_source_with_opponent_piece_is_rejected(self):
         board = init_board()
         board[2][1] = RED  # source holds opponent's piece
-        result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
+        result, message = try_move(board, 'b6', 'a5', BLACK)
         self.assertFalse(result)
         self.assertIn("only move your own pieces (b)", message)
 
@@ -160,7 +160,7 @@ class TestTryMove(unittest.TestCase):
                 board[2][1] = BLACK
                 board[3][0] = occupant  # blocks destination 'a5'
                 original = [row[:] for row in board]
-                result, message = _try_move_quiet(board, 'b6', 'a5', BLACK)
+                result, message = try_move(board, 'b6', 'a5', BLACK)
                 self.assertFalse(result)
                 self.assertIn("occupied", message)
                 self.assertEqual(board, original)
@@ -170,7 +170,7 @@ class TestTryMove(unittest.TestCase):
         board[2][1] = BLACK
         for dst in ('b6', 'b4', 'c4', 'a4', 'c6'):
             with self.subTest(dst=dst):
-                result, message = _try_move_quiet(board, 'b6', dst, BLACK)
+                result, message = try_move(board, 'b6', dst, BLACK)
                 self.assertFalse(result)
                 self.assertIn("exactly one square diagonally", message)
                 self.assertEqual(board[2][1], BLACK)
@@ -180,7 +180,16 @@ class TestTryMove(unittest.TestCase):
         board[2][1] = BLACK
         board[3][2] = RED  # 'c5' would be jumped over
         original = [row[:] for row in board]
-        result, message = _try_move_quiet(board, 'b6', 'd4', BLACK)
+        result, message = try_move(board, 'b6', 'd4', BLACK)
+        self.assertFalse(result)
+        self.assertIn("exactly one square diagonally", message)
+        self.assertEqual(board, original)
+
+    def test_source_equals_destination(self):
+        board = init_board()
+        board[2][1] = BLACK
+        original = [row[:] for row in board]
+        result, message = try_move(board, 'b6', 'b6', BLACK)
         self.assertFalse(result)
         self.assertIn("exactly one square diagonally", message)
         self.assertEqual(board, original)
@@ -188,7 +197,7 @@ class TestTryMove(unittest.TestCase):
     def test_valid_move(self):
         board = init_board()
         board[2][1] = BLACK
-        result, _ = _try_move_quiet(board, 'b6', 'a5', BLACK)
+        result, _ = try_move(board, 'b6', 'a5', BLACK)
         self.assertTrue(result)
         # 'b6' -> row 2, col 1; 'a5' -> row 3, col 0
         self.assertEqual(board[3][0], BLACK)
@@ -206,7 +215,7 @@ class TestTryMove(unittest.TestCase):
             ('b6', 'a0', "Invalid square: destination"),
         ):
             with self.subTest(src=src, dst=dst):
-                result, message = _try_move_quiet(board, src, dst, BLACK)
+                result, message = try_move(board, src, dst, BLACK)
                 self.assertFalse(result)
                 self.assertIn(expected, message)
                 self.assertEqual(board, original)
@@ -215,8 +224,8 @@ class TestTryMove(unittest.TestCase):
         board = init_board()
         board[2][1] = BLACK
         original = [row[:] for row in board]
-        _try_move_quiet(board, 'b6', 'a4', BLACK)  # not diagonal
-        _try_move_quiet(board, 'b6', 'b7', RED)    # wrong player
+        try_move(board, 'b6', 'a4', BLACK)  # not diagonal
+        try_move(board, 'b6', 'b7', RED)    # wrong player
         self.assertEqual(board, original)
 
     def test_out_of_board_square_is_rejected(self):
@@ -225,7 +234,7 @@ class TestTryMove(unittest.TestCase):
         original = [row[:] for row in board]
         for dst in ('i5', 'z1', 'a9'):
             with self.subTest(dst=dst):
-                result, message = _try_move_quiet(board, 'b6', dst, BLACK)
+                result, message = try_move(board, 'b6', dst, BLACK)
                 self.assertFalse(result)
                 self.assertIn("Invalid square", message)
                 self.assertEqual(board, original)
@@ -244,7 +253,7 @@ class TestDirectionAndMoveTypes(unittest.TestCase):
                     board = init_board()
                     sr, sc = parse_square(src)
                     board[sr][sc] = piece
-                    result, _ = _try_move_quiet(board, src, dst, piece)
+                    result, _ = try_move(board, src, dst, piece)
                     self.assertTrue(result)
                     self.assertEqual(board[sr][sc], EMPTY)
                     dr, dc = parse_square(dst)
@@ -253,9 +262,9 @@ class TestDirectionAndMoveTypes(unittest.TestCase):
     def test_corner_moves(self):
         board = init_board()
         board[0][0] = BLACK
-        self.assertTrue(_try_move_quiet(board, 'a8', 'b7', BLACK)[0])
+        self.assertTrue(try_move(board, 'a8', 'b7', BLACK)[0])
         board[7][7] = RED
-        self.assertTrue(_try_move_quiet(board, 'h1', 'g2', RED)[0])
+        self.assertTrue(try_move(board, 'h1', 'g2', RED)[0])
 
 
 class TestMain(unittest.TestCase):
@@ -331,6 +340,24 @@ class TestMain(unittest.TestCase):
         prompts, output = self._run_main(['b6-a5-x', 'b6-a5', 'quit'])
         self.assertIn("Invalid format: use 'src-dst'", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
+
+
+class TestAllConsistency(unittest.TestCase):
+    """Checks that __all__ matches module-level names and stays sorted."""
+
+    def test_all_is_sorted(self):
+        import checkers
+
+        self.assertEqual(checkers.__all__, sorted(checkers.__all__))
+
+    def test_all_names_exist(self):
+        import checkers
+
+        for name in checkers.__all__:
+            self.assertTrue(
+                hasattr(checkers, name),
+                f"{name!r} is listed in __all__ but does not exist",
+            )
 
 
 if __name__ == '__main__':

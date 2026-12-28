@@ -25,21 +25,22 @@ _COLUMNS = [chr(ord('a') + col) for col in range(BOARD_SIZE)]
 _DIGITS = frozenset("0123456789")
 
 __all__ = [
-    "BOARD_SIZE",
     "BLACK",
+    "BOARD_SIZE",
     "EMPTY",
-    "RED",
-    "MIN_RANK",
-    "MAX_RANK",
-    "MAX_FILE",
     "HOME_ROWS",
+    "MAX_FILE",
+    "MAX_RANK",
+    "MIN_RANK",
+    "RED",
+    "__version__",
     "init_board",
-    "starting_board",
     "is_diagonal_adjacent",
+    "main",
     "parse_square",
     "print_board",
+    "starting_board",
     "try_move",
-    "main",
 ]
 
 
@@ -104,7 +105,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
 
 def print_board(board: list[list[str]]) -> None:
     """Print the current board in the classic layout."""
-    header = "  " + " ".join(_COLUMNS[col] for col in range(BOARD_SIZE))
+    header = "  " + " ".join(_COLUMNS)
     print(header)
     for i, row in enumerate(board):
         rank = BOARD_SIZE - i
