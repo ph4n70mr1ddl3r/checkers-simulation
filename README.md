@@ -27,6 +27,6 @@ python3 -m unittest test_checkers -v
 ## Notes & Limitations
 
 - Only *simple* diagonal moves are supported; captures, jumps, kings, promotion, and mandatory-capture rules are not implemented, and the game does **not** detect a winner (play continues until a player quits).
-- Input format: `src-dst`. Splitting on `-` and stripping each part handles optional spaces around the dash; ranks must be single ASCII digits `1`-`8` (multi-character ranks such as `06` or `10` are rejected).
+- Input format: `src-dst` with both parts non-empty. Splitting on `-` and stripping each part handles optional spaces around the dash; ranks must be single ASCII digits `1`-`8` (multi-character ranks such as `06` or `10` are rejected).
 - Type `quit`, `q`, or `exit` (case-insensitive) to leave the game (EOF or Ctrl-C also exits). Blank input is ignored and re-prompts without changing the turn.
 - Requires Python 3.7+ (postponed annotations); no third-party dependencies.

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Unit tests for checkers.py."""
 
+import ast
 import io
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
+import checkers
 from checkers import (
     BOARD_SIZE,
     BLACK,
@@ -178,7 +180,10 @@ class TestPrintBoard(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as out:
             print_board(board)
         lines = out.getvalue().splitlines()
-        self.assertEqual(lines[0], "  " + " ".join(chr(ord(MIN_FILE) + c) for c in range(BOARD_SIZE)))
+        expected_header = "  " + " ".join(
+            chr(ord(MIN_FILE) + c) for c in range(BOARD_SIZE)
+        )
+        self.assertEqual(lines[0], expected_header)
         for row in range(BOARD_SIZE):
             rank = MAX_RANK - row
             line = lines[row + 1]
@@ -365,8 +370,9 @@ class TestMain(unittest.TestCase):
                 raise response()
             return response
 
-        with patch('builtins.input', side_effect=fake_input), redirect_stdout(io.StringIO()) as out:
-            main()
+        with patch('builtins.input', side_effect=fake_input):
+            with redirect_stdout(io.StringIO()) as out:
+                main()
         return prompts, out.getvalue()
 
     def test_turn_alternation(self):
@@ -416,8 +422,10 @@ class TestMain(unittest.TestCase):
 
     def test_eof_and_keyboard_interrupt(self):
         for error in (EOFError, KeyboardInterrupt):
-            with self.subTest(error=error), patch('builtins.input', side_effect=error), redirect_stdout(io.StringIO()) as out:
-                main()
+            with self.subTest(error=error):
+                with patch('builtins.input', side_effect=error):
+                    with redirect_stdout(io.StringIO()) as out:
+                        main()
             self.assertTrue(out.getvalue().rstrip().endswith('Goodbye!'))
 
     def test_multiturn_gameplay(self):
@@ -438,6 +446,13 @@ class TestMain(unittest.TestCase):
         self.assertIn("Invalid format: use 'src-dst'", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
+    def test_empty_move_parts_are_invalid_format(self):
+        # A missing source or destination is a format error, not an invalid
+        # square, and must not switch the player's turn.
+        prompts, output = self._run_main(['- a5', 'b6 -', '-', 'quit'])
+        self.assertEqual(output.count("Invalid format: use 'src-dst'"), 3)
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'b'])
+
     def test_prompt_shows_opening_example_for_current_player(self):
         prompts, _ = self._run_main(['b6-a5', 'quit'])
         self.assertIn('e.g., b6-a5', prompts[0])
@@ -451,18 +466,12 @@ class TestAllConsistency(unittest.TestCase):
     """Checks constants, version, and that __all__ matches the public API."""
 
     def test_all_is_sorted(self):
-        import checkers
-
         self.assertEqual(checkers.__all__, sorted(checkers.__all__))
 
     def test_all_has_no_duplicates(self):
-        import checkers
-
         self.assertEqual(len(checkers.__all__), len(set(checkers.__all__)))
 
     def test_all_names_exist(self):
-        import checkers
-
         for name in checkers.__all__:
             self.assertTrue(
                 hasattr(checkers, name),
@@ -470,9 +479,6 @@ class TestAllConsistency(unittest.TestCase):
             )
 
     def test_all_exports_full_public_api(self):
-        import ast
-        import checkers
-
         with open(checkers.__file__, encoding='utf-8') as f:
             tree = ast.parse(f.read())
         defined = set()
@@ -497,11 +503,18 @@ class TestAllConsistency(unittest.TestCase):
         self.assertEqual(BOARD_SIZE - 2 * HOME_ROWS, 2)
 
     def test_version_is_exported(self):
-        import checkers
-
         self.assertIsInstance(__version__, str)
         self.assertTrue(__version__)
         self.assertIn('__version__', checkers.__all__)
+
+    def test_invalid_board_message_matches_between_print_and_try_move(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)):
+                with self.assertRaises(ValueError) as ctx:
+                    print_board(board)
+                result, message = try_move(board, 'b6', 'a5', BLACK)
+                self.assertFalse(result)
+                self.assertEqual(str(ctx.exception), message)
 
 
 if __name__ == '__main__':

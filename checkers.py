@@ -29,6 +29,11 @@ _COLUMNS = [chr(ord(MIN_FILE) + col) for col in range(BOARD_SIZE)]
 _EXAMPLE_MOVES = {BLACK: "b6-a5", RED: "a3-b4"}
 # ASCII digits only; `str.isdigit()` would also accept Unicode digits like '①'.
 _DIGITS = frozenset("0123456789")
+# Shared invalid-board message for print_board and try_move.
+_INVALID_BOARD_MESSAGE = (
+    f"Invalid board: must be a list of {BOARD_SIZE} rows of {BOARD_SIZE} "
+    "cells, each EMPTY, BLACK, or RED."
+)
 
 __all__ = [
     "BLACK",
@@ -136,10 +141,7 @@ def print_board(board: list[list[str]]) -> None:
     containing only EMPTY, BLACK, or RED cells.
     """
     if not _is_valid_board(board):
-        raise ValueError(
-            f"Board must be a {BOARD_SIZE}x{BOARD_SIZE} list of rows containing "
-            "only EMPTY, BLACK, or RED cells."
-        )
+        raise ValueError(_INVALID_BOARD_MESSAGE)
     header = "  " + " ".join(_COLUMNS)
     print(header)
     for i, row in enumerate(board):
@@ -157,7 +159,7 @@ def try_move(board: list[list[str]], src: object, dst: object, player: str) -> t
       - src and dst must be well-formed squares (file a-h + rank 1-8);
         non-string values are rejected as malformed.
       - src must contain a piece belonging to `player`.
-      - dst must be empty and diagonally adjacent (|Δrow| == |Δcol| == 1).
+      - dst must be diagonally adjacent (|Δrow| == |Δcol| == 1) and empty.
     Pieces may move in any of the four diagonal directions (forward and
     backward are both allowed). Captures are not supported.
 
@@ -165,7 +167,7 @@ def try_move(board: list[list[str]], src: object, dst: object, player: str) -> t
     Returns (True, "") if the move was applied.
     """
     if not _is_valid_board(board):
-        return False, "Invalid board."
+        return False, _INVALID_BOARD_MESSAGE
     if player not in (BLACK, RED):
         return False, f"Invalid player: {player!r}."
     src_info = parse_square(src)
@@ -196,9 +198,9 @@ def main() -> None:
     Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
     Players alternate turns; Black first. On your turn enter a move as 'src-dst'
-    (the prompt shows an opening-move example for the current color). The turn
-    passes to the opponent only when a move succeeds; invalid input keeps the
-    current player's turn.
+    with both parts non-empty (the prompt shows an opening-move example for the
+    current color). The turn passes to the opponent only when a move succeeds;
+    invalid input keeps the current player's turn.
     Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game.
     Blank input is ignored and re-prompts without changing the turn.
     """
@@ -219,7 +221,7 @@ def main() -> None:
             print("Goodbye!")
             break
         parts = [p.strip() for p in prompt.split('-')]
-        if len(parts) != 2:
+        if len(parts) != 2 or not parts[0] or not parts[1]:
             print(f"Invalid format: use 'src-dst' (e.g., {example}).")
             continue
         src_str, dst_str = parts[0], parts[1]
