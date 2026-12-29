@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import checkers
 from checkers import (
-    BOARD_SIZE,
     BLACK,
+    BOARD_SIZE,
     EMPTY,
     HOME_ROWS,
     MAX_FILE,
@@ -62,7 +62,9 @@ class TestParseSquare(unittest.TestCase):
                 self.assertIsNone(parse_square(square))
 
     def test_invalid_characters(self):
-        for square in ('z9', 'A', 'i1', 'a0', 'a9', '146', 'ａ1', 'a①', 'ba', 'b-', 'b!'):
+        for square in (
+            'z9', 'A', 'i1', 'a0', 'a9', '146', 'ａ1', 'a①', 'ba', 'b-', 'b!',
+        ):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
 
@@ -164,7 +166,8 @@ class TestPrintBoard(unittest.TestCase):
         self.assertEqual(lines[0], "  a b c d e f g h")
         for i, line in enumerate(lines[1:]):
             rank = BOARD_SIZE - i
-            self.assertEqual(line, f"{rank} " + " ".join([EMPTY] * BOARD_SIZE) + f" {rank}")
+            expected = f"{rank} " + " ".join([EMPTY] * BOARD_SIZE) + f" {rank}"
+            self.assertEqual(line, expected)
 
     def test_starting_board_matches_coordinates(self):
         with redirect_stdout(io.StringIO()) as out:
@@ -197,9 +200,11 @@ class TestPrintBoard(unittest.TestCase):
 
     def test_invalid_board_raises(self):
         for board in INVALID_BOARDS:
-            with self.subTest(board=repr(board)), redirect_stdout(io.StringIO()):
-                with self.assertRaises(ValueError):
-                    print_board(board)
+            with self.subTest(board=repr(board)):
+                with redirect_stdout(io.StringIO()) as out:
+                    with self.assertRaises(ValueError):
+                        print_board(board)
+                self.assertEqual(out.getvalue(), "")
 
 
 class TestTryMove(unittest.TestCase):
@@ -227,19 +232,18 @@ class TestTryMove(unittest.TestCase):
                 self.assertIn("Invalid player", message)
                 self.assertEqual(board, original)
 
-    def test_wrong_player(self):
-        board = init_board()
-        board[2][1] = BLACK
-        result, message = try_move(board, 'b6', 'a5', RED)
-        self.assertFalse(result)
-        self.assertIn("only move your own pieces", message)
-
     def test_source_with_opponent_piece_is_rejected(self):
-        board = init_board()
-        board[2][1] = RED  # source holds opponent's piece
-        result, message = try_move(board, 'b6', 'a5', BLACK)
-        self.assertFalse(result)
-        self.assertIn("only move your own pieces (b)", message)
+        # Each color must move only its own pieces; the board stays unchanged.
+        for piece, player in ((BLACK, RED), (RED, BLACK)):
+            with self.subTest(piece=piece, player=player):
+                board = init_board()
+                board[2][1] = piece
+                original = [row[:] for row in board]
+                result, message = try_move(board, 'b6', 'a5', player)
+                self.assertFalse(result)
+                expected = f"only move your own pieces ({player})"
+                self.assertIn(expected, message)
+                self.assertEqual(board, original)
 
     def test_dest_occupied(self):
         for occupant in (BLACK, RED):
@@ -289,6 +293,15 @@ class TestTryMove(unittest.TestCase):
         self.assertTrue(result)
         self.assertEqual(message, "")
         # 'b6' -> row 2, col 1; 'a5' -> row 3, col 0
+        self.assertEqual(board[3][0], BLACK)
+        self.assertEqual(board[2][1], EMPTY)
+
+    def test_squares_are_case_insensitive_and_tolerate_whitespace(self):
+        board = init_board()
+        board[2][1] = BLACK
+        result, message = try_move(board, ' B6 ', ' A5 ', BLACK)
+        self.assertTrue(result)
+        self.assertEqual(message, "")
         self.assertEqual(board[3][0], BLACK)
         self.assertEqual(board[2][1], EMPTY)
 

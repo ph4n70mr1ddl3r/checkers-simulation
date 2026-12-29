@@ -149,7 +149,9 @@ def print_board(board: list[list[str]]) -> None:
         print(f"{rank} " + " ".join(row) + f" {rank}")
 
 
-def try_move(board: list[list[str]], src: object, dst: object, player: str) -> tuple[bool, str]:
+def try_move(
+    board: list[list[str]], src: object, dst: object, player: str
+) -> tuple[bool, str]:
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
@@ -157,6 +159,7 @@ def try_move(board: list[list[str]], src: object, dst: object, player: str) -> t
         EMPTY, BLACK, or RED cells.
       - player must be BLACK or RED.
       - src and dst must be well-formed squares (file a-h + rank 1-8);
+        parsing is case-insensitive and ignores surrounding whitespace;
         non-string values are rejected as malformed.
       - src must contain a piece belonging to `player`.
       - dst must be diagonally adjacent (|Δrow| == |Δcol| == 1) and empty.
@@ -198,9 +201,10 @@ def main() -> None:
     Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
     Players alternate turns; Black first. On your turn enter a move as 'src-dst'
-    with both parts non-empty (the prompt shows an opening-move example for the
-    current color). The turn passes to the opponent only when a move succeeds;
-    invalid input keeps the current player's turn.
+    with exactly one dash and both parts non-empty (the prompt shows an
+    opening-move example for the current color). The turn passes to the
+    opponent only when a move succeeds; invalid input keeps the current
+    player's turn.
     Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game.
     Blank input is ignored and re-prompts without changing the turn.
     """
