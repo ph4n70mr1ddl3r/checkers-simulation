@@ -174,9 +174,9 @@ def try_move(
     if player not in (BLACK, RED):
         return False, f"Invalid player: {player!r}."
     src_info = parse_square(src)
-    dst_info = parse_square(dst)
     if src_info is None:
         return False, f"Invalid square: source {src!r}."
+    dst_info = parse_square(dst)
     if dst_info is None:
         return False, f"Invalid square: destination {dst!r}."
     sr, sc = src_info
@@ -202,17 +202,18 @@ def main() -> None:
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
     Players alternate turns; Black first. On your turn enter a move as 'src-dst'
     with exactly one dash and both parts non-empty (the prompt shows an
-    opening-move example for the current color). The turn passes to the
-    opponent only when a move succeeds; invalid input keeps the current
-    player's turn.
-    Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game.
-    Blank input is ignored and re-prompts without changing the turn.
+    opening-move example for the current color). Move input is case-insensitive
+    and ignores whitespace around the squares and dash. The board is printed
+    before the first turn and after each successful move. The turn passes to
+    the opponent only when a move succeeds; invalid input keeps the current
+    player's turn. Blank input is ignored and re-prompts without changing the
+    turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game;
+    EOF or Ctrl-C also exits.
     """
     board = starting_board()
-
     player = BLACK
+    print_board(board)
     while True:
-        print_board(board)
         example = _EXAMPLE_MOVES[player]
         try:
             prompt = input(f"Player {player} move (e.g., {example}): ").strip()
@@ -232,6 +233,7 @@ def main() -> None:
         result, message = try_move(board, src_str, dst_str, player)
         if result:
             player = RED if player == BLACK else BLACK
+            print_board(board)
         else:
             print(message)
 

@@ -33,7 +33,9 @@ INVALID_BOARDS = (
     [],
     [[]],
     [[EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE - 1)],
+    [[EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE + 1)],
     [[EMPTY] * (BOARD_SIZE - 1) for _ in range(BOARD_SIZE)],
+    [[EMPTY] * (BOARD_SIZE + 1) for _ in range(BOARD_SIZE)],
     tuple([EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE)),
     [tuple([EMPTY] * BOARD_SIZE) for _ in range(BOARD_SIZE)],
     [[None] * BOARD_SIZE for _ in range(BOARD_SIZE)],
@@ -327,9 +329,11 @@ class TestTryMove(unittest.TestCase):
         board = init_board()
         board[2][1] = BLACK
         original = [row[:] for row in board]
-        try_move(board, 'b6', 'a4', BLACK)  # not diagonal
-        try_move(board, 'b6', 'b7', RED)    # wrong player
-        self.assertEqual(board, original)
+        for src, dst, player in (('b6', 'a4', BLACK), ('b6', 'b7', RED)):
+            with self.subTest(src=src, dst=dst, player=player):
+                result, _ = try_move(board, src, dst, player)
+                self.assertFalse(result)
+                self.assertEqual(board, original)
 
     def test_out_of_board_square_is_rejected(self):
         board = init_board()
@@ -426,6 +430,19 @@ class TestMain(unittest.TestCase):
         prompts, output = self._run_main(['', '   ', 'quit'])
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b'])
         self.assertNotIn('Invalid', output)
+
+    def test_board_printed_at_start_and_after_successful_moves_only(self):
+        prompts, output = self._run_main([
+            'b6', '', 'b6-a5', 'a3-a4', 'a3-b4', 'quit',
+        ])
+        # Printed once before the first prompt and once per successful move;
+        # blank and invalid input do not reprint the unchanged board.
+        self.assertTrue(output.startswith("  a b c d e f g h"))
+        self.assertEqual(output.count("  a b c d e f g h"), 3)
+        self.assertEqual(
+            [p.split()[1] for p in prompts],
+            ['b', 'b', 'b', 'r', 'r', 'b'],
+        )
 
     def test_quit_commands(self):
         for command in ('quit', 'q', 'exit', 'QUIT', ' Q '):
