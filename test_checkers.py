@@ -59,13 +59,13 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square('h1'), (7, 7))
 
     def test_invalid_length(self):
-        for square in ('', 'b', 'b6x', 'a10', 'b06', 'b 6'):
+        for square in ('', 'A', 'b', 'b6x', '146', 'a10', 'b06', 'b 6'):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
 
     def test_invalid_characters(self):
         for square in (
-            'z9', 'A', 'i1', 'a0', 'a9', '146', 'ａ1', 'a①', 'ba', 'b-', 'b!',
+            'z9', 'i1', 'a0', 'a9', 'ａ1', 'a①', 'ba', 'b-', 'b!',
         ):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
@@ -94,9 +94,10 @@ class TestParseSquare(unittest.TestCase):
 
 class TestIsDiagonalAdjacent(unittest.TestCase):
     def test_single_diagonal_steps(self):
-        for dr, dc in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-            with self.subTest(dr=dr, dc=dc):
-                self.assertTrue(is_diagonal_adjacent(3, 3, 3 + dr, 3 + dc))
+        for delta_row, delta_col in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            dst = (3 + delta_row, 3 + delta_col)
+            with self.subTest(delta_row=delta_row, delta_col=delta_col):
+                self.assertTrue(is_diagonal_adjacent(3, 3, *dst))
 
     def test_non_diagonal_steps(self):
         for dst in ((3, 3), (4, 3), (3, 4), (5, 5), (4, 5), (2, 1)):
@@ -131,9 +132,11 @@ class TestStartingBoard(unittest.TestCase):
         # Verify middle rows are completely empty.
         for i in range(HOME_ROWS, BOARD_SIZE - HOME_ROWS):
             for j in range(BOARD_SIZE):
-                self.assertEqual(board[i][j], EMPTY, f"Row {i} should be empty")
+                self.assertEqual(
+                    board[i][j], EMPTY, f"Row {i} should be empty"
+                )
 
-        # Verify even parity cells (where row+col is even) are empty everywhere.
+        # Verify even-parity cells (row+col even) are empty everywhere.
         for i in range(BOARD_SIZE):
             for j in range(BOARD_SIZE):
                 if (i + j) % 2 == 0:
@@ -198,7 +201,9 @@ class TestPrintBoard(unittest.TestCase):
             for col, cell in enumerate(cells):
                 square = chr(ord(MIN_FILE) + col) + str(rank)
                 self.assertEqual(parse_square(square), (row, col))
-                self.assertEqual(cell, board[row][col], f"Mismatch at {square}")
+                self.assertEqual(
+                    cell, board[row][col], f"Mismatch at {square}"
+                )
 
     def test_invalid_board_raises(self):
         for board in INVALID_BOARDS:
@@ -262,12 +267,13 @@ class TestTryMove(unittest.TestCase):
     def test_not_diagonal(self):
         board = init_board()
         board[2][1] = BLACK
+        original = [row[:] for row in board]
         for dst in ('b6', 'b4', 'c4', 'a4', 'c6'):
             with self.subTest(dst=dst):
                 result, message = try_move(board, 'b6', dst, BLACK)
                 self.assertFalse(result)
                 self.assertIn("exactly one square diagonally", message)
-                self.assertEqual(board[2][1], BLACK)
+                self.assertEqual(board, original)
 
     def test_two_square_diagonal_jump_is_not_a_capture(self):
         board = init_board()
@@ -313,6 +319,7 @@ class TestTryMove(unittest.TestCase):
         original = [row[:] for row in board]
         for src, dst, expected in (
             ('zz', 'a5', "Invalid square: source"),
+            ('zz', 'yy', "Invalid square: source"),
             ('i1', 'a5', "Invalid square: source"),
             (123, 'a5', "Invalid square: source"),
             ('b6', 'zz', "Invalid square: destination"),
@@ -376,14 +383,20 @@ class TestDirectionAndMoveTypes(unittest.TestCase):
 
 class TestMain(unittest.TestCase):
     def _run_main(self, inputs):
-        """Run main() with scripted inputs; return (prompts, printed output)."""
+        """Run main() with scripted inputs.
+
+        Returns (prompts, printed output).
+        """
         prompts = []
         responses = iter(inputs)
 
         def fake_input(prompt=''):
             prompts.append(prompt)
             response = next(responses)
-            if isinstance(response, type) and issubclass(response, BaseException):
+            if (
+                isinstance(response, type)
+                and issubclass(response, BaseException)
+            ):
                 raise response()
             return response
 
@@ -464,14 +477,16 @@ class TestMain(unittest.TestCase):
         prompts, output = self._run_main([
             'b6-a5', 'a3-b4', 'd6-c5', 'c3-d4', 'quit',
         ])
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'r', 'b', 'r', 'b'])
+        self.assertEqual(
+            [p.split()[1] for p in prompts], ['b', 'r', 'b', 'r', 'b']
+        )
         self.assertNotIn('Invalid', output)
         self.assertIn('5 b . b . . . . . 5', output)  # black on a5 and c5
         self.assertIn('4 . r . r . . . . 4', output)  # red on b4 and d4
         self.assertTrue(output.rstrip().endswith('Goodbye!'))
 
-    def test_invalid_format_multiple_dashes(self):
-        # Multiple dashes should be rejected and not switch player.
+    def test_invalid_format_multiple_hyphens(self):
+        # Multiple hyphens should be rejected and not switch player.
         prompts, output = self._run_main(['b6-a5-x', 'b6-a5', 'quit'])
         self.assertIn("Invalid format: use 'src-dst'", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
@@ -487,7 +502,7 @@ class TestMain(unittest.TestCase):
         prompts, _ = self._run_main(['b6-a5', 'quit'])
         self.assertIn('e.g., b6-a5', prompts[0])
         self.assertIn('e.g., a3-b4', prompts[1])
-        # Each opening example is a valid move on the starting board for that color.
+        # Each example is a valid opening move on the starting board.
         self.assertTrue(try_move(starting_board(), 'b6', 'a5', BLACK)[0])
         self.assertTrue(try_move(starting_board(), 'a3', 'b4', RED)[0])
 
@@ -513,7 +528,9 @@ class TestAllConsistency(unittest.TestCase):
             tree = ast.parse(f.read())
         defined = set()
         for node in tree.body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if isinstance(
+                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+            ):
                 defined.add(node.name)
             elif isinstance(node, ast.Assign):
                 for target in node.targets:

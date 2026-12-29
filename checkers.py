@@ -20,8 +20,9 @@ MAX_FILE = chr(ord(MIN_FILE) + BOARD_SIZE - 1)
 # Coordinate convention: row 0 is rank MAX_RANK (top) and row BOARD_SIZE-1 is
 # rank MIN_RANK (bottom); column 0 is file MIN_FILE and column BOARD_SIZE-1 is
 # file MAX_FILE. On 8x8: rows 0-7 map to ranks 8-1, columns 0-7 to files a-h.
-# Rows per side (3 on 8x8), leaving BOARD_SIZE - 2*HOME_ROWS (2) empty middle rows:
-# black rows 0 to HOME_ROWS-1, red rows BOARD_SIZE-HOME_ROWS to BOARD_SIZE-1.
+# Rows per side (3 on 8x8), leaving BOARD_SIZE - 2*HOME_ROWS (2) empty
+# middle rows: black rows 0 to HOME_ROWS-1, red rows
+# BOARD_SIZE-HOME_ROWS to BOARD_SIZE-1.
 HOME_ROWS = (BOARD_SIZE - 2) // 2
 # Board column labels, from MIN_FILE through MAX_FILE.
 _COLUMNS = [chr(ord(MIN_FILE) + col) for col in range(BOARD_SIZE)]
@@ -73,9 +74,13 @@ def _is_valid_board(board: object) -> bool:
     )
 
 
-def is_diagonal_adjacent(sr: int, sc: int, dr: int, dc: int) -> bool:
-    """Return True if (sr, sc) and (dr, dc) are exactly one diagonal step apart."""
-    return abs(sr - dr) == 1 and abs(sc - dc) == 1
+def is_diagonal_adjacent(
+    src_row: int, src_col: int, dst_row: int, dst_col: int
+) -> bool:
+    """Return True if (src_row, src_col) and (dst_row, dst_col) are
+    exactly one diagonal step apart.
+    """
+    return abs(src_row - dst_row) == 1 and abs(src_col - dst_col) == 1
 
 
 def init_board() -> list[list[str]]:
@@ -109,7 +114,8 @@ def parse_square(square: object) -> tuple[int, int] | None:
     (index 7). File letters a-h map to columns 0-7 from left to right.
     Whitespace is stripped and letters are case-insensitive. Ranks must be a
     single ASCII digit 1-8 (multi-character ranks such as '06' or '10' are
-    rejected). Returns (row, col) or None if the square is malformed/invalid.
+    rejected). Returns (row, col) or None if the square is malformed or
+    invalid; non-string inputs return None.
     """
     if not isinstance(square, str):
         return None
@@ -179,19 +185,20 @@ def try_move(
     dst_info = parse_square(dst)
     if dst_info is None:
         return False, f"Invalid square: destination {dst!r}."
-    sr, sc = src_info
-    dr, dc = dst_info
-    piece = board[sr][sc]
+    src_row, src_col = src_info
+    dst_row, dst_col = dst_info
+    piece = board[src_row][src_col]
     if piece == EMPTY:
         return False, f"No piece at source {src!r}."
     if piece != player:
         return False, f"You may only move your own pieces ({player})."
-    if not is_diagonal_adjacent(sr, sc, dr, dc):
+    if not is_diagonal_adjacent(src_row, src_col, dst_row, dst_col):
         return False, "Move must be exactly one square diagonally."
-    if board[dr][dc] != EMPTY:
-        return False, f"Destination {dst!r} is occupied by {board[dr][dc]!r}."
-    board[dr][dc] = piece
-    board[sr][sc] = EMPTY
+    if board[dst_row][dst_col] != EMPTY:
+        occupant = board[dst_row][dst_col]
+        return False, f"Destination {dst!r} is occupied by {occupant!r}."
+    board[dst_row][dst_col] = piece
+    board[src_row][src_col] = EMPTY
     return True, ""
 
 
@@ -200,15 +207,15 @@ def main() -> None:
 
     Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
-    Players alternate turns; Black first. On your turn enter a move as 'src-dst'
-    with exactly one dash and both parts non-empty (the prompt shows an
-    opening-move example for the current color). Move input is case-insensitive
-    and ignores whitespace around the squares and dash. The board is printed
-    before the first turn and after each successful move. The turn passes to
-    the opponent only when a move succeeds; invalid input keeps the current
-    player's turn. Blank input is ignored and re-prompts without changing the
-    turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game;
-    EOF or Ctrl-C also exits.
+    Players alternate turns; Black first. On your turn enter a move as
+    'src-dst' with exactly one ASCII hyphen '-' and both parts non-empty (the
+    prompt shows an opening-move example for the current color). Move input is
+    case-insensitive and ignores whitespace around the squares and hyphen. The
+    board is printed before the first turn and after each successful move. The
+    turn passes to the opponent only when a move succeeds; invalid input keeps
+    the current player's turn. Blank input is ignored and re-prompts without
+    changing the turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave
+    the game; EOF or Ctrl-C also exits.
     """
     board = starting_board()
     player = BLACK
