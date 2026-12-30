@@ -21,7 +21,7 @@ MAX_FILE = chr(ord(MIN_FILE) + BOARD_SIZE - 1)
 # rank MIN_RANK (bottom); column 0 is file MIN_FILE and column BOARD_SIZE-1 is
 # file MAX_FILE. On 8x8: rows 0-7 map to ranks 8-1, columns 0-7 to files a-h.
 # Rows per side (3 on 8x8), leaving BOARD_SIZE - 2*HOME_ROWS (2) empty
-# middle rows: black rows 0 to HOME_ROWS-1, red rows
+# middle rows: black occupies rows 0 to HOME_ROWS-1 and red occupies rows
 # BOARD_SIZE-HOME_ROWS to BOARD_SIZE-1.
 HOME_ROWS = (BOARD_SIZE - 2) // 2
 # Board column labels, from MIN_FILE through MAX_FILE.
@@ -42,7 +42,8 @@ _INVALID_BOARD_MESSAGE = (
 _PLAYER_HINT = f"expected BLACK ({BLACK!r}) or RED ({RED!r})"
 # Shared invalid-square guidance for try_move.
 _SQUARE_HINT = (
-    f"expected file {MIN_FILE}-{MAX_FILE} + rank {MIN_RANK}-{MAX_RANK}"
+    f"expected two-character square: file {MIN_FILE}-{MAX_FILE} + "
+    f"ASCII rank digit {MIN_RANK}-{MAX_RANK}"
 )
 
 __all__ = [
@@ -177,9 +178,10 @@ def try_move(
         cells containing only EMPTY, BLACK, or RED.
       - player must be BLACK or RED (any other value, including non-strings,
         is rejected).
-      - src and dst must be well-formed two-character squares (file a-h +
-        rank 1-8); parsing is case-insensitive and ignores surrounding
-        whitespace; non-string values are rejected as malformed.
+      - src and dst must be well-formed squares, each exactly two adjacent
+        characters after trimming surrounding whitespace: one file letter
+        a-h and one ASCII rank digit 1-8; letters are case-insensitive and
+        non-string values are rejected as malformed.
       - src must contain a piece belonging to `player`.
       - dst must be diagonally adjacent (|Δrow| == |Δcol| == 1) and empty.
     Pieces may move in any of the four diagonal directions (forward and

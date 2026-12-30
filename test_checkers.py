@@ -38,6 +38,7 @@ INVALID_BOARDS = (
     [[EMPTY] * (BOARD_SIZE + 1) for _ in range(BOARD_SIZE)],
     tuple([EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE)),
     [tuple([EMPTY] * BOARD_SIZE) for _ in range(BOARD_SIZE)],
+    [EMPTY * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [[None] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [[123] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [[''] * BOARD_SIZE for _ in range(BOARD_SIZE)],
@@ -45,6 +46,12 @@ INVALID_BOARDS = (
     [['bb'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [
         [EMPTY] * (BOARD_SIZE - 1)
+        if row == BOARD_SIZE // 2
+        else [EMPTY] * BOARD_SIZE
+        for row in range(BOARD_SIZE)
+    ],
+    [
+        [EMPTY] * (BOARD_SIZE + 1)
         if row == BOARD_SIZE // 2
         else [EMPTY] * BOARD_SIZE
         for row in range(BOARD_SIZE)
@@ -368,8 +375,8 @@ class TestTryMove(unittest.TestCase):
         board[2][1] = BLACK
         original = [row[:] for row in board]
         expected_hint = (
-            f"expected file {MIN_FILE}-{MAX_FILE} + rank "
-            f"{MIN_RANK}-{MAX_RANK}"
+            f"expected two-character square: file {MIN_FILE}-{MAX_FILE} + "
+            f"ASCII rank digit {MIN_RANK}-{MAX_RANK}"
         )
         for src, dst, expected in (
             ('zz', 'a5', "Invalid square: source"),
@@ -427,12 +434,28 @@ class TestTryMove(unittest.TestCase):
         self.assertFalse(result)
         self.assertIn('No piece at source', message)
 
+        # Empty source is also reported before destination occupancy.
+        board = init_board()
+        board[3][0] = RED  # 'a5' is occupied, but 'b6' is empty
+        result, message = try_move(board, 'b6', 'a5', BLACK)
+        self.assertFalse(result)
+        self.assertIn('No piece at source', message)
+
         # Ownership is reported before diagonal geometry.
         board = init_board()
         board[2][1] = RED
         result, message = try_move(board, 'b6', 'b5', BLACK)
         self.assertFalse(result)
         self.assertIn('only move your own pieces', message)
+
+        # Ownership is also reported before destination occupancy.
+        board = init_board()
+        board[2][1] = RED
+        board[3][0] = BLACK  # occupied diagonal destination 'a5'
+        result, message = try_move(board, 'b6', 'a5', BLACK)
+        self.assertFalse(result)
+        self.assertIn('only move your own pieces', message)
+        self.assertNotIn('occupied', message)
 
         # Diagonal geometry is reported before destination occupancy.
         board = init_board()
@@ -621,6 +644,22 @@ class TestMain(unittest.TestCase):
         self.assertEqual(output.count("Invalid format: use 'src-dst'"), 3)
         self.assertIn("both parts non-empty", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'b'])
+
+    def test_move_validation_errors_keep_turn_and_do_not_reprint(self):
+        # Malformed destination, non-diagonal move, and occupied destination
+        # all report their error, keep the turn, and do not reprint the board.
+        prompts, output = self._run_main([
+            'b6-z9', 'b6-b5', 'b6-a5', 'a3-b2', 'a3-b4', 'quit',
+        ])
+        self.assertEqual(
+            [p.split()[1] for p in prompts],
+            ['b', 'b', 'b', 'r', 'r', 'b'],
+        )
+        self.assertIn("Invalid square: destination 'z9'", output)
+        self.assertIn('exactly one square diagonally', output)
+        self.assertIn("Destination 'b2' is occupied by 'r'", output)
+        # Initial board plus one print per successful move (b6-a5, a3-b4).
+        self.assertEqual(output.count('  a b c d e f g h'), 3)
 
     def test_prompt_shows_opening_example_for_current_player(self):
         prompts, _ = self._run_main(['b6-a5', 'quit'])
