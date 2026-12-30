@@ -29,6 +29,16 @@ from checkers import (
 )
 
 
+class _AlwaysEqual:
+    """Value that compares equal to anything, including piece symbols."""
+
+    def __eq__(self, other: object) -> bool:
+        return True
+
+    def __repr__(self) -> str:
+        return '_AlwaysEqual()'
+
+
 INVALID_BOARDS = (
     [],
     [[]],
@@ -65,6 +75,15 @@ INVALID_BOARDS = (
     [
         [
             'x'
+            if (row, col) == (BOARD_SIZE // 2, BOARD_SIZE // 2)
+            else EMPTY
+            for col in range(BOARD_SIZE)
+        ]
+        for row in range(BOARD_SIZE)
+    ],
+    [
+        [
+            _AlwaysEqual()
             if (row, col) == (BOARD_SIZE // 2, BOARD_SIZE // 2)
             else EMPTY
             for col in range(BOARD_SIZE)
@@ -274,7 +293,7 @@ class TestTryMove(unittest.TestCase):
 
     def test_invalid_player_is_rejected(self):
         for player in (
-            'x', BLACK.upper(), ' b', 'r ', '', None, 1, []
+            'x', BLACK.upper(), ' b', 'r ', '', None, 1, [], _AlwaysEqual()
         ):
             with self.subTest(player=player):
                 board = init_board()

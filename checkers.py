@@ -79,7 +79,10 @@ def _is_valid_board(board: object) -> bool:
         and all(
             isinstance(row, list)
             and len(row) == BOARD_SIZE
-            and all(cell in (EMPTY, BLACK, RED) for cell in row)
+            and all(
+                isinstance(cell, str) and cell in (EMPTY, BLACK, RED)
+                for cell in row
+            )
             for row in board
         )
     )
@@ -195,7 +198,7 @@ def try_move(
     """
     if not _is_valid_board(board):
         return False, _INVALID_BOARD_MESSAGE
-    if player not in (BLACK, RED):
+    if not isinstance(player, str) or player not in (BLACK, RED):
         return False, f"Invalid player: {player!r} ({_PLAYER_HINT})."
     src_info = parse_square(src)
     if src_info is None:
