@@ -109,6 +109,15 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square('a1'), (7, 0))
         self.assertEqual(parse_square('h1'), (7, 7))
 
+    def test_all_board_squares(self):
+        for row in range(BOARD_SIZE):
+            rank = MAX_RANK - row
+            for col in range(BOARD_SIZE):
+                file_char = chr(ord(MIN_FILE) + col)
+                square = f"{file_char}{rank}"
+                with self.subTest(square=square):
+                    self.assertEqual(parse_square(square), (row, col))
+
     def test_invalid_length(self):
         for square in ('', 'A', 'b', 'b6x', '146', 'a10', 'b06', 'b 6'):
             with self.subTest(square=square):
@@ -117,6 +126,7 @@ class TestParseSquare(unittest.TestCase):
     def test_invalid_characters(self):
         for square in (
             'z9', 'i1', 'a0', 'a9', 'ａ1', 'a①', 'a１', 'ba', 'b-', 'b!',
+            '11', '66', '1a',
         ):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
@@ -394,8 +404,8 @@ class TestTryMove(unittest.TestCase):
         board[2][1] = BLACK
         original = [row[:] for row in board]
         expected_hint = (
-            f"expected two-character square: file {MIN_FILE}-{MAX_FILE} + "
-            f"ASCII rank digit {MIN_RANK}-{MAX_RANK}"
+            f"expected two-character square: file {MIN_FILE}-{MAX_FILE} "
+            f"followed by ASCII rank digit {MIN_RANK}-{MAX_RANK}"
         )
         for src, dst, expected in (
             ('zz', 'a5', "Invalid square: source"),
@@ -574,10 +584,29 @@ class TestMain(unittest.TestCase):
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
     def test_invalid_move_does_not_switch_player(self):
-        # 'a1-b2' is red's piece, so black keeps the turn and 'b6-a5' succeeds.
+        # 'a1-b2' is red's piece, so black keeps the turn and re-prompts with
+        # black's example; 'b6-a5' then succeeds and hands the turn to red.
         prompts, output = self._run_main(['a1-b2', 'b6-a5', 'quit'])
         self.assertIn('only move your own pieces', output)
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
+        self.assertEqual(
+            prompts,
+            [
+                'Player b move (e.g., b6-a5): ',
+                'Player b move (e.g., b6-a5): ',
+                'Player r move (e.g., a3-b4): ',
+            ],
+        )
+
+    def test_invalid_format_uses_current_player_example(self):
+        # The format guidance quotes the opening example for the side to move.
+        prompts, output = self._run_main(['b6', 'b6-a5', 'a3', 'quit'])
+        for example in ('b6-a5', 'a3-b4'):
+            self.assertIn(
+                "Invalid format: use 'src-dst' with exactly one ASCII "
+                f"hyphen '-' and both parts non-empty (e.g., {example}).",
+                output,
+            )
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r', 'r'])
 
     def test_invalid_square_does_not_switch_player(self):
         # 'zz-a5' has a malformed source, so black keeps the turn and
@@ -590,10 +619,12 @@ class TestMain(unittest.TestCase):
         # Whitespace inside a square is rejected as a malformed square and
         # keeps the turn, unlike whitespace between a square and the hyphen.
         prompts, output = self._run_main([
-            'b 6-a5', 'b6-a 5', 'b6-a5', 'quit',
+            'b 6-a5', 'b6-a 5', 'b\t6-a5', 'b6-a\t5', 'b6-a5', 'quit',
         ])
-        self.assertEqual(output.count("Invalid square"), 2)
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'r'])
+        self.assertEqual(output.count("Invalid square"), 4)
+        self.assertEqual(
+            [p.split()[1] for p in prompts], ['b', 'b', 'b', 'b', 'b', 'r']
+        )
 
     def test_empty_input_is_ignored(self):
         prompts, output = self._run_main(['', '   ', '\t\n', 'quit'])
@@ -755,7 +786,7 @@ class TestAllConsistency(unittest.TestCase):
             print_board(None)
         message = str(ctx.exception)
         self.assertIn(f"{BOARD_SIZE} rows", message)
-        self.assertIn(f"each a list of {BOARD_SIZE} cells", message)
+        self.assertIn(f"each row a list of {BOARD_SIZE} cells", message)
         for name, symbol in (
             ("EMPTY", EMPTY), ("BLACK", BLACK), ("RED", RED)
         ):

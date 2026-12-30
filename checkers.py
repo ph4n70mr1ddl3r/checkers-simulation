@@ -34,15 +34,15 @@ _QUIT_COMMANDS = frozenset(("quit", "q", "exit"))
 _DIGITS = frozenset("0123456789")
 # Shared invalid-board message for print_board and try_move.
 _INVALID_BOARD_MESSAGE = (
-    f"Invalid board: must be a list of {BOARD_SIZE} rows, each a list of "
-    f"{BOARD_SIZE} cells, with each cell EMPTY ({EMPTY!r}), "
+    f"Invalid board: must be a list of {BOARD_SIZE} rows, each row a list of "
+    f"{BOARD_SIZE} cells, with every cell one of EMPTY ({EMPTY!r}), "
     f"BLACK ({BLACK!r}), or RED ({RED!r})."
 )
 # Shared invalid-player guidance for try_move.
 _PLAYER_HINT = f"expected BLACK ({BLACK!r}) or RED ({RED!r})"
 # Shared invalid-square guidance for try_move.
 _SQUARE_HINT = (
-    f"expected two-character square: file {MIN_FILE}-{MAX_FILE} + "
+    f"expected two-character square: file {MIN_FILE}-{MAX_FILE} followed by "
     f"ASCII rank digit {MIN_RANK}-{MAX_RANK}"
 )
 
@@ -265,7 +265,7 @@ def main() -> None:
                 f"hyphen '-' and both parts non-empty (e.g., {example})."
             )
             continue
-        src_str, dst_str = parts[0], parts[1]
+        src_str, dst_str = parts
         result, message = try_move(board, src_str, dst_str, player)
         if result:
             player = RED if player == BLACK else BLACK

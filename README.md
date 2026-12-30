@@ -4,10 +4,10 @@ A simple command-line checkers game for two human players.
 
 ## Game Rules
 
-- The board is 8×8, shown with columns `a`–`h` and ranks `1`–`8` (rank 8 is the top row, rank 1 the bottom row); empty squares are shown as `.`.
-- Black pieces (`b`) start on the dark squares (where 0-based row + column is odd) of rows 0–2 (ranks 8–6); red pieces (`r`) start on the dark squares of rows 5–7 (ranks 3–1). Rows 3–4 (ranks 5–4) are empty; there are 12 pieces per side (24 total).
+- The board is 8×8, shown with columns `a`–`h` from left to right and ranks `1`–`8` (rank 8 is the top row, rank 1 the bottom row); empty squares are shown as `.`.
+- Black pieces (`b`) start on the dark squares (where row and column are 0-based and their sum is odd) of rows 0–2 (ranks 8–6); red pieces (`r`) start on the dark squares of rows 5–7 (ranks 3–1). Rows 3–4 (ranks 5–4) are empty; there are 12 pieces per side (24 total).
 - Players alternate turns, Black first. On your turn enter a move as `src-dst`; the prompt identifies the side to move by its piece symbol (`b` or `r`) and shows an opening-move example for that color — e.g., `Player b move (e.g., b6-a5):` for black and `Player r move (e.g., a3-b4):` for red.
-- **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the destination must be empty, and the two squares must differ by exactly one row and one column (|Δrow| == |Δcol| == 1). Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so on the standard starting board all pieces remain on dark squares.
+- **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the two squares must differ by exactly one row and one column (|Δrow| == |Δcol| == 1), and the destination must be empty. Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so on the standard starting board all pieces remain on dark squares.
 - Captures, jumps, kings, promotion, and mandatory-capture rules are intentionally omitted (see Notes & Limitations).
 - The board is printed before the first turn and after each successful move. The turn passes to the opponent only when a move succeeds; invalid input leaves the board and the turn unchanged and re-prompts without reprinting the board.
 - Both move and quit input are case-insensitive and ignore surrounding whitespace; move input also tolerates whitespace between each square and the hyphen (e.g., `B6 - a5` works).
