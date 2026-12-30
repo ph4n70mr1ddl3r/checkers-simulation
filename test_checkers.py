@@ -39,6 +39,15 @@ class _AlwaysEqual:
         return '_AlwaysEqual()'
 
 
+class _AlwaysEqualStr(str):
+    """String value that compares equal to anything but holds other data."""
+
+    def __eq__(self, other: object) -> bool:
+        return True
+
+    __hash__ = str.__hash__
+
+
 INVALID_BOARDS = (
     [],
     [[]],
@@ -84,6 +93,15 @@ INVALID_BOARDS = (
     [
         [
             _AlwaysEqual()
+            if (row, col) == (BOARD_SIZE // 2, BOARD_SIZE // 2)
+            else EMPTY
+            for col in range(BOARD_SIZE)
+        ]
+        for row in range(BOARD_SIZE)
+    ],
+    [
+        [
+            _AlwaysEqualStr('x')
             if (row, col) == (BOARD_SIZE // 2, BOARD_SIZE // 2)
             else EMPTY
             for col in range(BOARD_SIZE)
@@ -160,6 +178,17 @@ class TestParseSquare(unittest.TestCase):
         for square in ('a' + '1' * 5000, 'a' + '0' * 5000 + '1'):
             with self.subTest(rank_length=len(square) - 1):
                 self.assertIsNone(parse_square(square))
+
+    def test_str_subclass_method_overrides_are_ignored(self):
+        class _SpoofedStr(str):
+            def strip(self) -> str:
+                return 'b6'
+
+            def lower(self) -> str:
+                return 'b6'
+
+        self.assertIsNone(parse_square(_SpoofedStr('zz')))
+        self.assertEqual(parse_square(_SpoofedStr('A1')), (7, 0))
 
 
 class TestIsDiagonalAdjacent(unittest.TestCase):
@@ -303,7 +332,8 @@ class TestTryMove(unittest.TestCase):
 
     def test_invalid_player_is_rejected(self):
         for player in (
-            'x', BLACK.upper(), ' b', 'r ', '', None, 1, [], _AlwaysEqual()
+            'x', BLACK.upper(), ' b', 'r ', '', None, 1, [], _AlwaysEqual(),
+            _AlwaysEqualStr('x'),
         ):
             with self.subTest(player=player):
                 board = init_board()
@@ -386,6 +416,27 @@ class TestTryMove(unittest.TestCase):
         self.assertIs(board[3], dst_row_ref)
         # 'b6' -> row 2, col 1; 'a5' -> row 3, col 0
         self.assertEqual(board[3][0], BLACK)
+        self.assertEqual(board[2][1], EMPTY)
+
+    def test_str_subclass_cells_use_underlying_content(self):
+        class _InvertedStr(str):
+            def __eq__(self, other: object) -> bool:
+                return False
+
+            def __ne__(self, other: object) -> bool:
+                return True
+
+            __hash__ = str.__hash__
+
+        board = init_board()
+        board[2][1] = _InvertedStr(BLACK)
+        result, message = try_move(
+            board, 'b6', 'a5', _InvertedStr(BLACK)
+        )
+        self.assertTrue(result)
+        self.assertEqual(message, '')
+        self.assertEqual(board[3][0], BLACK)
+        self.assertIs(type(board[3][0]), str)
         self.assertEqual(board[2][1], EMPTY)
 
     def test_squares_are_case_insensitive_and_tolerate_whitespace(self):
@@ -696,15 +747,17 @@ class TestMain(unittest.TestCase):
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'b'])
 
     def test_move_validation_errors_keep_turn_and_do_not_reprint(self):
-        # Malformed destination, non-diagonal move, and occupied destination
-        # all report their error, keep the turn, and do not reprint the board.
+        # Empty source, malformed destination, non-diagonal move, and occupied
+        # destination all report their error, keep the turn, and do not
+        # reprint the board.
         prompts, output = self._run_main([
-            'b6-z9', 'b6-b5', 'b6-a5', 'a3-b2', 'a3-b4', 'quit',
+            'b4-a5', 'b6-z9', 'b6-b5', 'b6-a5', 'a3-b2', 'a3-b4', 'quit',
         ])
         self.assertEqual(
             [p.split()[1] for p in prompts],
-            ['b', 'b', 'b', 'r', 'r', 'b'],
+            ['b', 'b', 'b', 'b', 'r', 'r', 'b'],
         )
+        self.assertIn("No piece at source 'b4'", output)
         self.assertIn("Invalid square: destination 'z9'", output)
         self.assertIn('exactly one square diagonally', output)
         self.assertIn("Destination 'b2' is occupied by 'r'", output)

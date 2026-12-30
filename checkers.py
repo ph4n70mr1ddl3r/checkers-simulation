@@ -67,6 +67,11 @@ __all__ = [
 ]
 
 
+def _base_str(value: str) -> str:
+    """Return value's underlying str content, ignoring subclass overrides."""
+    return str.__str__(value)
+
+
 def _is_valid_board(board: object) -> bool:
     """Return True if board is a list of BOARD_SIZE rows, each a list of
     BOARD_SIZE cells.
@@ -80,7 +85,8 @@ def _is_valid_board(board: object) -> bool:
             isinstance(row, list)
             and len(row) == BOARD_SIZE
             and all(
-                isinstance(cell, str) and cell in (EMPTY, BLACK, RED)
+                isinstance(cell, str)
+                and _base_str(cell) in (EMPTY, BLACK, RED)
                 for cell in row
             )
             for row in board
@@ -135,7 +141,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
     """
     if not isinstance(square, str):
         return None
-    square = square.strip().lower()
+    square = _base_str(square).strip().lower()
     if len(square) != 2:
         # Squares are exactly one file letter plus one rank digit; reject
         # longer strings (including multi-digit ranks such as '06') before
@@ -198,7 +204,10 @@ def try_move(
     """
     if not _is_valid_board(board):
         return False, _INVALID_BOARD_MESSAGE
-    if not isinstance(player, str) or player not in (BLACK, RED):
+    if not isinstance(player, str):
+        return False, f"Invalid player: {player!r} ({_PLAYER_HINT})."
+    player = _base_str(player)
+    if player not in (BLACK, RED):
         return False, f"Invalid player: {player!r} ({_PLAYER_HINT})."
     src_info = parse_square(src)
     if src_info is None:
@@ -210,15 +219,15 @@ def try_move(
         )
     src_row, src_col = src_info
     dst_row, dst_col = dst_info
-    piece = board[src_row][src_col]
+    piece = _base_str(board[src_row][src_col])
     if piece == EMPTY:
         return False, f"No piece at source {src!r}."
     if piece != player:
         return False, f"You may only move your own pieces ({player})."
     if not is_diagonal_adjacent(src_row, src_col, dst_row, dst_col):
         return False, "Move must be exactly one square diagonally."
-    if board[dst_row][dst_col] != EMPTY:
-        occupant = board[dst_row][dst_col]
+    occupant = _base_str(board[dst_row][dst_col])
+    if occupant != EMPTY:
         return False, f"Destination {dst!r} is occupied by {occupant!r}."
     board[dst_row][dst_col] = piece
     board[src_row][src_col] = EMPTY
