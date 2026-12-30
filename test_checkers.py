@@ -43,6 +43,29 @@ INVALID_BOARDS = (
     [[''] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [['x'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [['bb'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [
+        [EMPTY] * (BOARD_SIZE - 1)
+        if row == BOARD_SIZE // 2
+        else [EMPTY] * BOARD_SIZE
+        for row in range(BOARD_SIZE)
+    ],
+    [
+        tuple([EMPTY] * BOARD_SIZE)
+        if row == BOARD_SIZE - 1
+        else [EMPTY] * BOARD_SIZE
+        for row in range(BOARD_SIZE)
+    ],
+    [
+        [
+            'x'
+            if (row, col) == (BOARD_SIZE // 2, BOARD_SIZE // 2)
+            else EMPTY
+            for col in range(BOARD_SIZE)
+        ]
+        for row in range(BOARD_SIZE)
+    ],
+    [[['b']] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [[{}] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     'board',
     {},
     None,
@@ -238,7 +261,11 @@ class TestTryMove(unittest.TestCase):
                 original = [row[:] for row in board]
                 result, message = try_move(board, 'b6', 'a5', player)
                 self.assertFalse(result)
-                self.assertIn("Invalid player", message)
+                expected = (
+                    f"Invalid player: {player!r} "
+                    f"(expected BLACK ({BLACK!r}) or RED ({RED!r}))."
+                )
+                self.assertEqual(message, expected)
                 self.assertEqual(board, original)
 
     def test_source_with_opponent_piece_is_rejected(self):
@@ -264,13 +291,14 @@ class TestTryMove(unittest.TestCase):
                 result, message = try_move(board, 'b6', 'a5', BLACK)
                 self.assertFalse(result)
                 self.assertIn("Destination 'a5' is occupied", message)
+                self.assertIn(f"occupied by {occupant!r}", message)
                 self.assertEqual(board, original)
 
     def test_not_diagonal(self):
         board = init_board()
         board[2][1] = BLACK
         original = [row[:] for row in board]
-        for dst in ('b6', 'b4', 'c4', 'a4', 'c6'):
+        for dst in ('b6', 'b5', 'b4', 'a6', 'c4', 'a4', 'c6'):
             with self.subTest(dst=dst):
                 result, message = try_move(board, 'b6', dst, BLACK)
                 self.assertFalse(result)
@@ -319,6 +347,10 @@ class TestTryMove(unittest.TestCase):
         board = init_board()
         board[2][1] = BLACK
         original = [row[:] for row in board]
+        expected_hint = (
+            f"expected file {MIN_FILE}-{MAX_FILE} + rank "
+            f"{MIN_RANK}-{MAX_RANK}"
+        )
         for src, dst, expected in (
             ('zz', 'a5', "Invalid square: source"),
             ('zz', 'yy', "Invalid square: source"),
@@ -332,7 +364,7 @@ class TestTryMove(unittest.TestCase):
                 result, message = try_move(board, src, dst, BLACK)
                 self.assertFalse(result)
                 self.assertIn(expected, message)
-                self.assertIn("expected file a-h + rank 1-8", message)
+                self.assertIn(expected_hint, message)
                 self.assertEqual(board, original)
 
     def test_board_unchanged_on_failed_move(self):

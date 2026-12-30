@@ -35,11 +35,15 @@ _DIGITS = frozenset("0123456789")
 # Shared invalid-board message for print_board and try_move.
 _INVALID_BOARD_MESSAGE = (
     f"Invalid board: must be a list of {BOARD_SIZE} rows, each a list of "
-    f"{BOARD_SIZE} cells, with each cell EMPTY ('.'), BLACK ('b'), or "
-    "RED ('r')."
+    f"{BOARD_SIZE} cells, with each cell EMPTY ({EMPTY!r}), "
+    f"BLACK ({BLACK!r}), or RED ({RED!r})."
 )
+# Shared invalid-player guidance for try_move.
+_PLAYER_HINT = f"expected BLACK ({BLACK!r}) or RED ({RED!r})"
 # Shared invalid-square guidance for try_move.
-_SQUARE_HINT = "expected file a-h + rank 1-8"
+_SQUARE_HINT = (
+    f"expected file {MIN_FILE}-{MAX_FILE} + rank {MIN_RANK}-{MAX_RANK}"
+)
 
 __all__ = [
     "BLACK",
@@ -184,7 +188,7 @@ def try_move(
     if not _is_valid_board(board):
         return False, _INVALID_BOARD_MESSAGE
     if player not in (BLACK, RED):
-        return False, f"Invalid player: {player!r}."
+        return False, f"Invalid player: {player!r} ({_PLAYER_HINT})."
     src_info = parse_square(src)
     if src_info is None:
         return False, f"Invalid square: source {src!r} ({_SQUARE_HINT})."
@@ -218,12 +222,13 @@ def main() -> None:
     Players alternate turns; Black first. On your turn enter a move as
     'src-dst' with exactly one ASCII hyphen '-' and both parts non-empty (the
     prompt shows an opening-move example for the current color). Move input is
-    case-insensitive and ignores whitespace around the squares and hyphen. The
-    board is printed before the first turn and after each successful move. The
-    turn passes to the opponent only when a move succeeds; invalid input keeps
-    the current player's turn. Blank input is ignored and re-prompts without
-    changing the turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave
-    the game; EOF or Ctrl-C also exits.
+    case-insensitive and ignores whitespace around the squares and hyphen;
+    surrounding whitespace is ignored for all input. The board is printed
+    before the first turn and after each successful move. The turn passes to
+    the opponent only when a move succeeds; invalid input keeps the current
+    player's turn. Blank (or whitespace-only) input is ignored and re-prompts
+    without changing the turn. Type 'quit', 'q', or 'exit' (case-insensitive)
+    to leave the game; EOF or Ctrl-C also exits.
     """
     board = starting_board()
     player = BLACK

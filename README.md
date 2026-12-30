@@ -10,7 +10,7 @@ A simple command-line checkers game for two human players.
 - **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the destination must be empty, and the two squares must differ by exactly one row and one column (|Δrow| == |Δcol| == 1). Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so on the standard starting board all pieces remain on dark squares.
 - Captures, jumps, kings, promotion, and mandatory-capture rules are intentionally omitted (see Notes & Limitations).
 - The board is printed before the first turn and after each successful move. The turn passes to the opponent only when a move succeeds; invalid input leaves the board and the turn unchanged and re-prompts without reprinting the board.
-- Move input is case-insensitive and tolerates whitespace around the squares and hyphen (e.g., `B6 - a5` works).
+- Input is case-insensitive and ignores surrounding whitespace; move input also tolerates whitespace around the squares and hyphen (e.g., `B6 - a5` works).
 
 ## Running the Game
 
@@ -28,5 +28,5 @@ python3 -m unittest test_checkers -v
 
 - Only *simple* diagonal moves are supported; captures, jumps, kings, promotion, and mandatory-capture rules are not implemented, and the game does **not** detect a winner (play continues until a player quits).
 - Input format: `src-dst` with exactly one ASCII hyphen (`-`) and both parts non-empty. Whitespace around the squares and hyphen is ignored; extra hyphens or empty parts are rejected as invalid format. Each square is one file letter `a`–`h` and one ASCII rank digit `1`–`8` (multi-character ranks such as `06` or `10` are rejected).
-- Type `quit`, `q`, or `exit` (case-insensitive) to leave the game (EOF or Ctrl-C also exits). Blank input is ignored and re-prompts without changing the turn.
+- Type `quit`, `q`, or `exit` (case-insensitive) to leave the game (EOF or Ctrl-C also exits). Blank or whitespace-only input is ignored and re-prompts without changing the turn.
 - Requires Python 3.7+ (postponed annotations); no third-party dependencies.
