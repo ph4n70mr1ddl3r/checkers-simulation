@@ -43,6 +43,8 @@ INVALID_BOARDS = (
     [[''] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [['x'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [['bb'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    'board',
+    {},
     None,
 )
 
@@ -330,6 +332,7 @@ class TestTryMove(unittest.TestCase):
                 result, message = try_move(board, src, dst, BLACK)
                 self.assertFalse(result)
                 self.assertIn(expected, message)
+                self.assertIn("expected file a-h + rank 1-8", message)
                 self.assertEqual(board, original)
 
     def test_board_unchanged_on_failed_move(self):
@@ -570,6 +573,17 @@ class TestAllConsistency(unittest.TestCase):
                 result, message = try_move(board, 'b6', 'a5', BLACK)
                 self.assertFalse(result)
                 self.assertEqual(str(ctx.exception), message)
+
+    def test_invalid_board_message_states_structure_and_cell_values(self):
+        with self.assertRaises(ValueError) as ctx:
+            print_board(None)
+        message = str(ctx.exception)
+        self.assertIn(f"{BOARD_SIZE} rows", message)
+        self.assertIn(f"each a list of {BOARD_SIZE} cells", message)
+        for name, symbol in (
+            ("EMPTY", EMPTY), ("BLACK", BLACK), ("RED", RED)
+        ):
+            self.assertIn(f"{name} ({symbol!r})", message)
 
 
 if __name__ == '__main__':

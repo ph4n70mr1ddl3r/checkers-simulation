@@ -34,9 +34,12 @@ _QUIT_COMMANDS = frozenset(("quit", "q", "exit"))
 _DIGITS = frozenset("0123456789")
 # Shared invalid-board message for print_board and try_move.
 _INVALID_BOARD_MESSAGE = (
-    f"Invalid board: must be a list of {BOARD_SIZE} rows of {BOARD_SIZE} "
-    "cells, each EMPTY, BLACK, or RED."
+    f"Invalid board: must be a list of {BOARD_SIZE} rows, each a list of "
+    f"{BOARD_SIZE} cells, with each cell EMPTY ('.'), BLACK ('b'), or "
+    "RED ('r')."
 )
+# Shared invalid-square guidance for try_move.
+_SQUARE_HINT = "expected file a-h + rank 1-8"
 
 __all__ = [
     "BLACK",
@@ -60,7 +63,8 @@ __all__ = [
 
 
 def _is_valid_board(board: object) -> bool:
-    """Return True if board is a BOARD_SIZE x BOARD_SIZE list of rows.
+    """Return True if board is a list of BOARD_SIZE rows, each a list of
+    BOARD_SIZE cells.
 
     Each cell must be one of EMPTY, BLACK, or RED.
     """
@@ -145,8 +149,8 @@ def parse_square(square: object) -> tuple[int, int] | None:
 def print_board(board: list[list[str]]) -> None:
     """Print the current board in the classic layout.
 
-    Raises ValueError if board is not a BOARD_SIZE x BOARD_SIZE list of rows
-    containing only EMPTY, BLACK, or RED cells.
+    Raises ValueError if board is not a list of BOARD_SIZE rows, each a list
+    of BOARD_SIZE cells, with every cell one of EMPTY, BLACK, or RED.
     """
     if not _is_valid_board(board):
         raise ValueError(_INVALID_BOARD_MESSAGE)
@@ -163,8 +167,8 @@ def try_move(
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
-      - board must be a BOARD_SIZE x BOARD_SIZE list of rows containing only
-        EMPTY, BLACK, or RED cells.
+      - board must be a list of BOARD_SIZE rows, each a list of BOARD_SIZE
+        cells containing only EMPTY, BLACK, or RED.
       - player must be BLACK or RED.
       - src and dst must be well-formed squares (file a-h + rank 1-8);
         parsing is case-insensitive and ignores surrounding whitespace;
@@ -183,10 +187,12 @@ def try_move(
         return False, f"Invalid player: {player!r}."
     src_info = parse_square(src)
     if src_info is None:
-        return False, f"Invalid square: source {src!r}."
+        return False, f"Invalid square: source {src!r} ({_SQUARE_HINT})."
     dst_info = parse_square(dst)
     if dst_info is None:
-        return False, f"Invalid square: destination {dst!r}."
+        return False, (
+            f"Invalid square: destination {dst!r} ({_SQUARE_HINT})."
+        )
     src_row, src_col = src_info
     dst_row, dst_col = dst_info
     piece = board[src_row][src_col]
