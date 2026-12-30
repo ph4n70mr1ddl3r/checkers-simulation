@@ -104,6 +104,15 @@ class TestParseSquare(unittest.TestCase):
         self.assertEqual(parse_square(' b6 '), (2, 1))
         self.assertEqual(parse_square('H8'), (0, 7))
 
+    def test_tabs_and_newlines_are_stripped(self):
+        for square, expected in (
+            ('\tb6\n', (2, 1)),
+            ('\r\n H8 \t', (0, 7)),
+            ('\ta1\r\n', (7, 0)),
+        ):
+            with self.subTest(square=square):
+                self.assertEqual(parse_square(square), expected)
+
     def test_whitespace_only(self):
         for square in ('   ', '\t\n'):
             with self.subTest(square=square):
@@ -335,13 +344,15 @@ class TestTryMove(unittest.TestCase):
         self.assertEqual(board[2][1], EMPTY)
 
     def test_squares_are_case_insensitive_and_tolerate_whitespace(self):
-        board = init_board()
-        board[2][1] = BLACK
-        result, message = try_move(board, ' B6 ', ' A5 ', BLACK)
-        self.assertTrue(result)
-        self.assertEqual(message, "")
-        self.assertEqual(board[3][0], BLACK)
-        self.assertEqual(board[2][1], EMPTY)
+        for src, dst in ((' B6 ', ' A5 '), ('\tB6\n', '\r\nA5\t')):
+            with self.subTest(src=src, dst=dst):
+                board = init_board()
+                board[2][1] = BLACK
+                result, message = try_move(board, src, dst, BLACK)
+                self.assertTrue(result)
+                self.assertEqual(message, "")
+                self.assertEqual(board[3][0], BLACK)
+                self.assertEqual(board[2][1], EMPTY)
 
     def test_malformed_squares(self):
         board = init_board()
@@ -376,6 +387,41 @@ class TestTryMove(unittest.TestCase):
                 result, _ = try_move(board, src, dst, player)
                 self.assertFalse(result)
                 self.assertEqual(board, original)
+
+    def test_validation_order_precedence(self):
+        # Invalid board is reported before invalid player and squares.
+        result, message = try_move(init_board()[:-1], 'zz', 'yy', 'x')
+        self.assertFalse(result)
+        self.assertIn('Invalid board', message)
+
+        # Invalid player is reported before malformed squares.
+        result, message = try_move(init_board(), 'zz', 'yy', 'x')
+        self.assertFalse(result)
+        self.assertIn('Invalid player', message)
+
+        # Malformed source is reported before malformed destination.
+        board = init_board()
+        board[2][1] = BLACK
+        result, message = try_move(board, 'zz', 'yy', BLACK)
+        self.assertFalse(result)
+        self.assertIn('Invalid square: source', message)
+
+        # Malformed destination is reported before checking the source piece.
+        result, message = try_move(init_board(), 'b6', 'zz', BLACK)
+        self.assertFalse(result)
+        self.assertIn('Invalid square: destination', message)
+
+        # Empty source is reported before diagonal geometry.
+        result, message = try_move(init_board(), 'b6', 'a4', BLACK)
+        self.assertFalse(result)
+        self.assertIn('No piece at source', message)
+
+        # Ownership is reported before diagonal geometry.
+        board = init_board()
+        board[2][1] = RED
+        result, message = try_move(board, 'b6', 'b5', BLACK)
+        self.assertFalse(result)
+        self.assertIn('only move your own pieces', message)
 
     def test_out_of_board_square_is_rejected(self):
         board = init_board()
@@ -449,7 +495,9 @@ class TestMain(unittest.TestCase):
         self.assertTrue(output.rstrip().endswith('Goodbye!'))
 
     def test_spaced_input_and_case_insensitivity(self):
-        prompts, output = self._run_main([' B6 - a5 ', ' A3 - b4 ', 'quit'])
+        prompts, output = self._run_main([
+            '\t B6 - a5 \t', ' A3 - b4 ', 'quit',
+        ])
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'r', 'b'])
         self.assertNotIn('Invalid', output)
         self.assertTrue(output.rstrip().endswith('Goodbye!'))
@@ -543,8 +591,13 @@ class TestMain(unittest.TestCase):
 
     def test_prompt_shows_opening_example_for_current_player(self):
         prompts, _ = self._run_main(['b6-a5', 'quit'])
-        self.assertIn('e.g., b6-a5', prompts[0])
-        self.assertIn('e.g., a3-b4', prompts[1])
+        self.assertEqual(
+            prompts,
+            [
+                'Player b move (e.g., b6-a5): ',
+                'Player r move (e.g., a3-b4): ',
+            ],
+        )
         # Each example is a valid opening move on the starting board.
         self.assertTrue(try_move(starting_board(), 'b6', 'a5', BLACK)[0])
         self.assertTrue(try_move(starting_board(), 'a3', 'b4', RED)[0])

@@ -122,10 +122,12 @@ def parse_square(square: object) -> tuple[int, int] | None:
 
     Convention: rank 8 is the top row (index 0), rank 1 is the bottom row
     (index 7). File letters a-h map to columns 0-7 from left to right.
-    Surrounding whitespace is stripped and letters are case-insensitive. Ranks
-    must be a single ASCII digit 1-8 (multi-character ranks such as '06' or
-    '10' are rejected). Returns (row, col) or None if the square is malformed
-    or invalid; non-string inputs return None.
+    Surrounding whitespace is stripped and letters are case-insensitive.
+    After stripping, a square must be exactly two adjacent characters: one
+    file letter and one ASCII rank digit 1-8 (internal whitespace such as
+    'b 6' and multi-character ranks such as '06' or '10' are rejected).
+    Returns (row, col) or None if the square is malformed or invalid;
+    non-string inputs return None.
     """
     if not isinstance(square, str):
         return None
@@ -174,14 +176,17 @@ def try_move(
       - board must be a list of BOARD_SIZE rows, each a list of BOARD_SIZE
         cells containing only EMPTY, BLACK, or RED.
       - player must be BLACK or RED.
-      - src and dst must be well-formed squares (file a-h + rank 1-8);
-        parsing is case-insensitive and ignores surrounding whitespace;
-        non-string values are rejected as malformed.
+      - src and dst must be well-formed two-character squares (file a-h +
+        rank 1-8); parsing is case-insensitive and ignores surrounding
+        whitespace; non-string values are rejected as malformed.
       - src must contain a piece belonging to `player`.
       - dst must be diagonally adjacent (|Δrow| == |Δcol| == 1) and empty.
     Pieces may move in any of the four diagonal directions (forward and
     backward are both allowed). Captures are not supported.
 
+    Checks run in the order listed above (board, player, source square,
+    destination square, source piece, ownership, adjacency, then destination
+    emptiness); the first failing check determines the returned reason.
     On failure, returns (False, reason) and leaves the board unchanged.
     On success, mutates board in place and returns (True, "").
     """
@@ -219,16 +224,17 @@ def main() -> None:
 
     Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
-    Players alternate turns; Black first. On your turn enter a move as
-    'src-dst' with exactly one ASCII hyphen '-' and both parts non-empty (the
-    prompt shows an opening-move example for the current color). Move input is
-    case-insensitive and ignores whitespace around the squares and hyphen;
-    surrounding whitespace is ignored for all input. The board is printed
-    before the first turn and after each successful move. The turn passes to
-    the opponent only when a move succeeds; invalid input keeps the current
-    player's turn. Blank (or whitespace-only) input is ignored and re-prompts
-    without changing the turn. Type 'quit', 'q', or 'exit' (case-insensitive)
-    to leave the game; EOF or Ctrl-C also exits.
+    Players alternate turns; Black first. The prompt names the side to move
+    by its piece symbol ('b' or 'r') and shows an opening-move example. Enter
+    a move as 'src-dst' with exactly one ASCII hyphen '-' and both parts
+    non-empty. Move input is case-insensitive, surrounding whitespace is
+    ignored for all input, and whitespace between each square and the hyphen
+    is also ignored (e.g., 'B6 - a5'). The board is printed before the first
+    turn and after each successful move. The turn passes to the opponent only
+    when a move succeeds; invalid input keeps the current player's turn.
+    Blank (or whitespace-only) input is ignored and re-prompts without
+    changing the turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave
+    the game; EOF or Ctrl-C also exits.
     """
     board = starting_board()
     player = BLACK
