@@ -65,7 +65,7 @@ class TestParseSquare(unittest.TestCase):
 
     def test_invalid_characters(self):
         for square in (
-            'z9', 'i1', 'a0', 'a9', 'ａ1', 'a①', 'ba', 'b-', 'b!',
+            'z9', 'i1', 'a0', 'a9', 'ａ1', 'a①', 'a１', 'ba', 'b-', 'b!',
         ):
             with self.subTest(square=square):
                 self.assertIsNone(parse_square(square))
@@ -489,6 +489,14 @@ class TestMain(unittest.TestCase):
         # Multiple hyphens should be rejected and not switch player.
         prompts, output = self._run_main(['b6-a5-x', 'b6-a5', 'quit'])
         self.assertIn("Invalid format: use 'src-dst'", output)
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
+
+    def test_non_ascii_hyphen_is_invalid_format(self):
+        # Only an ASCII hyphen separates source and destination; typographic
+        # dashes are reported as invalid format and keep the turn.
+        prompts, output = self._run_main(['b6\u2013a5', 'b6-a5', 'quit'])
+        self.assertIn("Invalid format: use 'src-dst'", output)
+        self.assertIn("one ASCII hyphen", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
     def test_empty_move_parts_are_invalid_format(self):

@@ -28,6 +28,8 @@ HOME_ROWS = (BOARD_SIZE - 2) // 2
 _COLUMNS = [chr(ord(MIN_FILE) + col) for col in range(BOARD_SIZE)]
 # Legal opening move for each color, used as the interactive prompt example.
 _EXAMPLE_MOVES = {BLACK: "b6-a5", RED: "a3-b4"}
+# Quit commands accepted by main(), matched case-insensitively.
+_QUIT_COMMANDS = frozenset(("quit", "q", "exit"))
 # ASCII digits only; `str.isdigit()` would also accept Unicode digits like '①'.
 _DIGITS = frozenset("0123456789")
 # Shared invalid-board message for print_board and try_move.
@@ -112,10 +114,10 @@ def parse_square(square: object) -> tuple[int, int] | None:
 
     Convention: rank 8 is the top row (index 0), rank 1 is the bottom row
     (index 7). File letters a-h map to columns 0-7 from left to right.
-    Whitespace is stripped and letters are case-insensitive. Ranks must be a
-    single ASCII digit 1-8 (multi-character ranks such as '06' or '10' are
-    rejected). Returns (row, col) or None if the square is malformed or
-    invalid; non-string inputs return None.
+    Surrounding whitespace is stripped and letters are case-insensitive. Ranks
+    must be a single ASCII digit 1-8 (multi-character ranks such as '06' or
+    '10' are rejected). Returns (row, col) or None if the square is malformed
+    or invalid; non-string inputs return None.
     """
     if not isinstance(square, str):
         return None
@@ -173,7 +175,7 @@ def try_move(
     backward are both allowed). Captures are not supported.
 
     On failure, returns (False, reason) and leaves the board unchanged.
-    Returns (True, "") if the move was applied.
+    On success, mutates board in place and returns (True, "").
     """
     if not _is_valid_board(board):
         return False, _INVALID_BOARD_MESSAGE
@@ -229,12 +231,15 @@ def main() -> None:
             break
         if not prompt:
             continue
-        if prompt.lower() in ('quit', 'q', 'exit'):
+        if prompt.lower() in _QUIT_COMMANDS:
             print("Goodbye!")
             break
         parts = [p.strip() for p in prompt.split('-')]
         if len(parts) != 2 or not parts[0] or not parts[1]:
-            print(f"Invalid format: use 'src-dst' (e.g., {example}).")
+            print(
+                "Invalid format: use 'src-dst' with one ASCII hyphen '-' "
+                f"(e.g., {example})."
+            )
             continue
         src_str, dst_str = parts[0], parts[1]
         result, message = try_move(board, src_str, dst_str, player)
