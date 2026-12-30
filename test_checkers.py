@@ -266,7 +266,9 @@ class TestTryMove(unittest.TestCase):
         self.assertIn("No piece at source 'b6'.", message)
 
     def test_invalid_player_is_rejected(self):
-        for player in ('x', BLACK.upper(), '', None, 1, []):
+        for player in (
+            'x', BLACK.upper(), ' b', 'r ', '', None, 1, []
+        ):
             with self.subTest(player=player):
                 board = init_board()
                 board[2][1] = BLACK
@@ -339,9 +341,13 @@ class TestTryMove(unittest.TestCase):
     def test_valid_move(self):
         board = init_board()
         board[2][1] = BLACK
+        src_row_ref, dst_row_ref = board[2], board[3]
         result, message = try_move(board, 'b6', 'a5', BLACK)
         self.assertTrue(result)
         self.assertEqual(message, "")
+        # Mutates the board in place: existing row lists are updated.
+        self.assertIs(board[2], src_row_ref)
+        self.assertIs(board[3], dst_row_ref)
         # 'b6' -> row 2, col 1; 'a5' -> row 3, col 0
         self.assertEqual(board[3][0], BLACK)
         self.assertEqual(board[2][1], EMPTY)
@@ -510,9 +516,11 @@ class TestMain(unittest.TestCase):
 
     def test_spaced_input_and_case_insensitivity(self):
         prompts, output = self._run_main([
-            '\t B6 - a5 \t', ' A3 - b4 ', 'quit',
+            '\t B6 - a5 \t', ' A3 - b4 ', '\tD6\t-\tC5\t', 'quit',
         ])
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'r', 'b'])
+        self.assertEqual(
+            [p.split()[1] for p in prompts], ['b', 'r', 'b', 'r']
+        )
         self.assertNotIn('Invalid', output)
         self.assertTrue(output.rstrip().endswith('Goodbye!'))
 
@@ -564,7 +572,8 @@ class TestMain(unittest.TestCase):
         )
 
     def test_quit_commands(self):
-        for command in ('quit', 'q', 'exit', 'QUIT', ' Q '):
+        commands = ('quit', 'q', 'exit', 'QUIT', 'ExIt', ' Q ', '\tq\n')
+        for command in commands:
             with self.subTest(command=command):
                 _, output = self._run_main([command])
                 self.assertTrue(output.rstrip().endswith('Goodbye!'))

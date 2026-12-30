@@ -168,14 +168,15 @@ def print_board(board: list[list[str]]) -> None:
 
 
 def try_move(
-    board: list[list[str]], src: object, dst: object, player: str
+    board: list[list[str]], src: object, dst: object, player: object
 ) -> tuple[bool, str]:
     """Validate and apply a *simple* diagonal move from src to dst.
 
     Rules (simple moves only):
       - board must be a list of BOARD_SIZE rows, each a list of BOARD_SIZE
         cells containing only EMPTY, BLACK, or RED.
-      - player must be BLACK or RED.
+      - player must be BLACK or RED (any other value, including non-strings,
+        is rejected).
       - src and dst must be well-formed two-character squares (file a-h +
         rank 1-8); parsing is case-insensitive and ignores surrounding
         whitespace; non-string values are rejected as malformed.
@@ -225,16 +226,17 @@ def main() -> None:
     Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
     (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
     Players alternate turns; Black first. The prompt names the side to move
-    by its piece symbol ('b' or 'r') and shows an opening-move example. Enter
-    a move as 'src-dst' with exactly one ASCII hyphen '-' and both parts
-    non-empty. Move input is case-insensitive, surrounding whitespace is
-    ignored for all input, and whitespace between each square and the hyphen
-    is also ignored (e.g., 'B6 - a5'). The board is printed before the first
-    turn and after each successful move. The turn passes to the opponent only
-    when a move succeeds; invalid input keeps the current player's turn.
-    Blank (or whitespace-only) input is ignored and re-prompts without
-    changing the turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave
-    the game; EOF or Ctrl-C also exits.
+    by its piece symbol ('b' or 'r') and shows an opening-move example for
+    that side. Enter a move as 'src-dst' with exactly one ASCII hyphen '-'
+    and both parts non-empty. Input is case-insensitive, surrounding
+    whitespace is ignored for both moves and quit commands, and whitespace
+    between each square and the hyphen in a move is also ignored (e.g.,
+    'B6 - a5'). The board is printed before the first turn and after each
+    successful move. The turn passes to the opponent only when a move
+    succeeds; invalid input keeps the current player's turn. Blank (or
+    whitespace-only) input is ignored and re-prompts without changing the
+    turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game;
+    EOF or Ctrl-C also exits.
     """
     board = starting_board()
     player = BLACK

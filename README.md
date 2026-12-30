@@ -10,7 +10,7 @@ A simple command-line checkers game for two human players.
 - **Supported moves:** *simple diagonal moves only* — the source square must contain one of your pieces, the destination must be empty, and the two squares must differ by exactly one row and one column (|Δrow| == |Δcol| == 1). Pieces may move in any of the four diagonal directions (forward and backward are both allowed). Diagonal moves preserve square color, so on the standard starting board all pieces remain on dark squares.
 - Captures, jumps, kings, promotion, and mandatory-capture rules are intentionally omitted (see Notes & Limitations).
 - The board is printed before the first turn and after each successful move. The turn passes to the opponent only when a move succeeds; invalid input leaves the board and the turn unchanged and re-prompts without reprinting the board.
-- Input is case-insensitive and ignores surrounding whitespace; move input also tolerates whitespace between the squares and the hyphen (e.g., `B6 - a5` works).
+- Both move and quit input are case-insensitive and ignore surrounding whitespace; move input also tolerates whitespace between each square and the hyphen (e.g., `B6 - a5` works).
 
 ## Running the Game
 
