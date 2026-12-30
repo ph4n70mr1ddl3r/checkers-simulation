@@ -124,7 +124,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
     (index 7). File letters a-h map to columns 0-7 from left to right.
     Surrounding whitespace is stripped and letters are case-insensitive.
     After stripping, a square must be exactly two adjacent characters: one
-    file letter and one ASCII rank digit 1-8 (internal whitespace such as
+    file letter a-h and one ASCII rank digit 1-8 (internal whitespace such as
     'b 6' and multi-character ranks such as '06' or '10' are rejected).
     Returns (row, col) or None if the square is malformed or invalid;
     non-string inputs return None.
@@ -254,8 +254,8 @@ def main() -> None:
         parts = [p.strip() for p in prompt.split('-')]
         if len(parts) != 2 or not parts[0] or not parts[1]:
             print(
-                "Invalid format: use 'src-dst' with one ASCII hyphen '-' "
-                f"(e.g., {example})."
+                "Invalid format: use 'src-dst' with exactly one ASCII "
+                f"hyphen '-' and both parts non-empty (e.g., {example})."
             )
             continue
         src_str, dst_str = parts[0], parts[1]

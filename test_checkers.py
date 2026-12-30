@@ -157,6 +157,9 @@ class TestInitBoard(unittest.TestCase):
 class TestStartingBoard(unittest.TestCase):
     def test_initial_setup_black_red(self):
         board = starting_board()
+        self.assertEqual(len(board), BOARD_SIZE)
+        for row in board:
+            self.assertEqual(len(row), BOARD_SIZE)
         black_pieces = sum(cell == BLACK for row in board for cell in row)
         red_pieces = sum(cell == RED for row in board for cell in row)
         self.assertEqual(black_pieces, 12)
@@ -366,9 +369,11 @@ class TestTryMove(unittest.TestCase):
             ('zz', 'a5', "Invalid square: source"),
             ('zz', 'yy', "Invalid square: source"),
             ('i1', 'a5', "Invalid square: source"),
+            ('b 6', 'a5', "Invalid square: source"),
             (123, 'a5', "Invalid square: source"),
             ('b6', 'zz', "Invalid square: destination"),
             ('b6', 'a0', "Invalid square: destination"),
+            ('b6', 'a 5', "Invalid square: destination"),
             ('b6', 123, "Invalid square: destination"),
         ):
             with self.subTest(src=src, dst=dst):
@@ -422,6 +427,15 @@ class TestTryMove(unittest.TestCase):
         result, message = try_move(board, 'b6', 'b5', BLACK)
         self.assertFalse(result)
         self.assertIn('only move your own pieces', message)
+
+        # Diagonal geometry is reported before destination occupancy.
+        board = init_board()
+        board[2][1] = BLACK
+        board[3][1] = RED  # 'b5' is occupied but not diagonal from 'b6'
+        result, message = try_move(board, 'b6', 'b5', BLACK)
+        self.assertFalse(result)
+        self.assertIn('exactly one square diagonally', message)
+        self.assertNotIn('occupied', message)
 
     def test_out_of_board_square_is_rejected(self):
         board = init_board()
@@ -522,9 +536,18 @@ class TestMain(unittest.TestCase):
         self.assertIn("Invalid square", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'r'])
 
+    def test_internal_square_whitespace_is_invalid_square(self):
+        # Whitespace inside a square is rejected as a malformed square and
+        # keeps the turn, unlike whitespace between a square and the hyphen.
+        prompts, output = self._run_main([
+            'b 6-a5', 'b6-a 5', 'b6-a5', 'quit',
+        ])
+        self.assertEqual(output.count("Invalid square"), 2)
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'r'])
+
     def test_empty_input_is_ignored(self):
-        prompts, output = self._run_main(['', '   ', 'quit'])
-        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b'])
+        prompts, output = self._run_main(['', '   ', '\t\n', 'quit'])
+        self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'b'])
         self.assertNotIn('Invalid', output)
 
     def test_board_printed_at_start_and_after_successful_moves_only(self):
@@ -587,6 +610,7 @@ class TestMain(unittest.TestCase):
         # square, and must not switch the player's turn.
         prompts, output = self._run_main(['- a5', 'b6 -', '-', 'quit'])
         self.assertEqual(output.count("Invalid format: use 'src-dst'"), 3)
+        self.assertIn("both parts non-empty", output)
         self.assertEqual([p.split()[1] for p in prompts], ['b', 'b', 'b', 'b'])
 
     def test_prompt_shows_opening_example_for_current_player(self):
