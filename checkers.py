@@ -210,11 +210,9 @@ def try_move(
     """
     if not _is_valid_board(board):
         return False, _INVALID_BOARD_MESSAGE
-    if not isinstance(player, str):
+    if not isinstance(player, str) or _base_str(player) not in (BLACK, RED):
         return False, f"Invalid player: {player!r} ({_PLAYER_HINT})."
     player = _base_str(player)
-    if player not in (BLACK, RED):
-        return False, f"Invalid player: {player!r} ({_PLAYER_HINT})."
     src_info = parse_square(src)
     if src_info is None:
         return False, f"Invalid square: source {src!r} ({_SQUARE_HINT})."
