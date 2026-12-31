@@ -141,7 +141,8 @@ def parse_square(square: object) -> tuple[int, int] | None:
     After stripping, a square must be exactly two adjacent characters: one
     file letter a-h and one ASCII rank digit 1-8 (internal whitespace such as
     'b 6' and multi-character ranks such as '06' or '10' are rejected).
-    The coordinate system uses row 0 for rank 8 (top) and row 7 for rank 1 (bottom).
+    The coordinate system uses row 0 for rank 8 (top) and row 7 for rank 1
+    (bottom).
     Returns (row, col) or None if the square is malformed or invalid;
     non-string inputs return None.
     """
@@ -162,7 +163,8 @@ def parse_square(square: object) -> tuple[int, int] | None:
     rank = int(rank_str)
     if not (MIN_RANK <= rank <= MAX_RANK):
         return None
-    # Convert rank to row index: rank 8 is row 0 (top), rank 1 is row 7 (bottom).
+    # Convert rank to row index: rank 8 is row 0 (top), rank 1 is row 7
+    # (bottom).
     row = MAX_RANK - rank
     col = ord(file_char) - ord(MIN_FILE)
     return row, col
@@ -259,7 +261,8 @@ def main() -> None:
     Coordinate convention: The board is 8×8 with columns a–h (left to right)
     and ranks 1–8 (bottom to top). Square 'a1' is the bottom-left corner,
     'h8' is the top-right corner. Moves use descriptive square names like
-    'b6-a5' where the first part is the source and the second is the destination.
+    'b6-a5' where the first part is the source and the second is the
+    destination.
     """
     board = starting_board()
     player = BLACK
