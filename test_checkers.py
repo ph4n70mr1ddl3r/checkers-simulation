@@ -395,6 +395,51 @@ class TestTryMove(unittest.TestCase):
         self.assertIn("exactly one square diagonally", message)
         self.assertEqual(board, original)
 
+    def test_move_onto_own_piece_is_rejected(self):
+        # A diagonally adjacent square occupied by your own piece is rejected
+        # with the occupancy message and leaves the board unchanged.
+        board = init_board()
+        board[2][1] = BLACK
+        board[3][0] = BLACK  # 'a5' occupied by own piece
+        original = [row[:] for row in board]
+        result, message = try_move(board, 'b6', 'a5', BLACK)
+        self.assertFalse(result)
+        self.assertIn("Destination 'a5' is occupied by 'b'", message)
+        self.assertEqual(board, original)
+
+    def test_successful_moves_keep_pieces_on_dark_squares(self):
+        # Diagonal steps preserve row+col parity: every legal move keeps the
+        # moved piece on a dark square (row+col odd).
+        for player, src in ((BLACK, 'b6'), (RED, 'c3')):
+            sr, sc = parse_square(src)
+            self.assertEqual((sr + sc) % 2, 1)
+            for dr in (-1, 1):
+                for dc in (-1, 1):
+                    dst_row, dst_col = sr + dr, sc + dc
+                    if not (0 <= dst_row < BOARD_SIZE
+                            and 0 <= dst_col < BOARD_SIZE):
+                        continue
+                    dst = (chr(ord(MIN_FILE) + dst_col)
+                           + str(MAX_RANK - dst_row))
+                    with self.subTest(player=player, dst=dst):
+                        board = init_board()
+                        board[sr][sc] = player
+                        result, message = try_move(board, src, dst, player)
+                        self.assertTrue(result, message)
+                        self.assertEqual((dst_row + dst_col) % 2, 1)
+                        self.assertEqual(board[dst_row][dst_col], player)
+                        self.assertEqual(board[sr][sc], EMPTY)
+
+    def test_move_from_empty_middle_row_is_rejected(self):
+        # Rows 3–4 (ranks 5–4) start empty; no piece there to move.
+        board = starting_board()
+        original = [row[:] for row in board]
+        # d5 maps to row 3, col 3 — a middle row with no piece.
+        result, message = try_move(board, 'd5', 'c4', BLACK)
+        self.assertFalse(result)
+        self.assertIn("No piece at source", message)
+        self.assertEqual(board, original)
+
     def test_source_equals_destination(self):
         board = init_board()
         board[2][1] = BLACK

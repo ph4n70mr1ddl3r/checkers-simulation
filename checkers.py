@@ -135,14 +135,12 @@ def starting_board() -> list[list[str]]:
 def parse_square(square: object) -> tuple[int, int] | None:
     """Parse a square string like 'b6' or 'a1' into (row, col) indices.
 
-    Convention: rank 8 is the top row (index 0), rank 1 is the bottom row
-    (index 7). File letters a-h map to columns 0-7 from left to right.
-    Surrounding whitespace is stripped and letters are case-insensitive.
+    Coordinate convention: rank 8 is the top row (index 0) and rank 1 is the
+    bottom row (index 7); file letters a-h map to columns 0-7 from left to
+    right. Surrounding whitespace is stripped and letters are case-insensitive.
     After stripping, a square must be exactly two adjacent characters: one
     file letter a-h and one ASCII rank digit 1-8 (internal whitespace such as
     'b 6' and multi-character ranks such as '06' or '10' are rejected).
-    The coordinate system uses row 0 for rank 8 (top) and row 7 for rank 1
-    (bottom).
     Returns (row, col) or None if the square is malformed or invalid;
     non-string inputs return None.
     """
