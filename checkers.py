@@ -111,10 +111,15 @@ def init_board() -> list[list[str]]:
 def starting_board() -> list[list[str]]:
     """Return a board with the standard starting position.
 
-    Pieces occupy the dark squares (where (row + col) is odd) in the top
-    three rows for black ('b', rows 0-2, ranks 8-6) and bottom three rows
-    for red ('r', rows 5-7, ranks 3-1). Rows 3-4 (ranks 5-4) are empty.
+    The board is 8×8 with columns a–h (left to right) and ranks 1–8 (bottom
+    to top). Pieces occupy the dark squares (where row+col is odd) in the top
+    three rows for black ('b', rows 0-2, ranks 8–6) and bottom three rows
+    for red ('r', rows 5-7, ranks 3–1). Rows 3-4 (ranks 5–4) are empty.
     Total of 12 black + 12 red pieces = 24 pieces on the board.
+
+    Coordinate note: row 0 corresponds to rank 8 (top), row 7 corresponds to
+    rank 1 (bottom). Column 0 corresponds to file 'a', column 7 to file 'h'.
+    Dark squares have odd (row+col).
     """
     board = init_board()
     for i in range(BOARD_SIZE):
@@ -136,6 +141,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
     After stripping, a square must be exactly two adjacent characters: one
     file letter a-h and one ASCII rank digit 1-8 (internal whitespace such as
     'b 6' and multi-character ranks such as '06' or '10' are rejected).
+    The coordinate system uses row 0 for rank 8 (top) and row 7 for rank 1 (bottom).
     Returns (row, col) or None if the square is malformed or invalid;
     non-string inputs return None.
     """
@@ -156,7 +162,7 @@ def parse_square(square: object) -> tuple[int, int] | None:
     rank = int(rank_str)
     if not (MIN_RANK <= rank <= MAX_RANK):
         return None
-    # Invert rank: rank 8 is row 0 (top), rank 1 is row 7 (bottom).
+    # Convert rank to row index: rank 8 is row 0 (top), rank 1 is row 7 (bottom).
     row = MAX_RANK - rank
     col = ord(file_char) - ord(MIN_FILE)
     return row, col
@@ -251,6 +257,11 @@ def main() -> None:
     whitespace-only) input is ignored and re-prompts without changing the
     turn. Type 'quit', 'q', or 'exit' (case-insensitive) to leave the game;
     EOF or Ctrl-C also exits.
+
+    Coordinate convention: The board is 8×8 with columns a–h (left to right)
+    and ranks 1–8 (bottom to top). Square 'a1' is the bottom-left corner,
+    'h8' is the top-right corner. Moves use descriptive square names like
+    'b6-a5' where the first part is the source and the second is the destination.
     """
     board = starting_board()
     player = BLACK
