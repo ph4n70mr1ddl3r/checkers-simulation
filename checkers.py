@@ -42,8 +42,8 @@ _INVALID_BOARD_MESSAGE = (
 _PLAYER_HINT = f"expected BLACK ({BLACK!r}) or RED ({RED!r})"
 # Shared invalid-square guidance for try_move.
 _SQUARE_HINT = (
-    f"expected two-character square: file {MIN_FILE}-{MAX_FILE} followed by "
-    f"ASCII rank digit {MIN_RANK}-{MAX_RANK}"
+    f"expected two adjacent characters: one file letter {MIN_FILE}-{MAX_FILE} "
+    f"and one ASCII rank digit {MIN_RANK}-{MAX_RANK}"
 )
 
 __all__ = [

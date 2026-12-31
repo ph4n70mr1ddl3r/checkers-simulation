@@ -500,8 +500,9 @@ class TestTryMove(unittest.TestCase):
         board[2][1] = BLACK
         original = [row[:] for row in board]
         expected_hint = (
-            f"expected two-character square: file {MIN_FILE}-{MAX_FILE} "
-            f"followed by ASCII rank digit {MIN_RANK}-{MAX_RANK}"
+            f"expected two adjacent characters: one file letter "
+            f"{MIN_FILE}-{MAX_FILE} and one ASCII rank digit "
+            f"{MIN_RANK}-{MAX_RANK}"
         )
         for src, dst, expected in (
             ('zz', 'a5', "Invalid square: source"),
