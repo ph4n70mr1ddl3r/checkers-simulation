@@ -315,6 +315,22 @@ class TestPrintBoard(unittest.TestCase):
                         print_board(board)
                 self.assertEqual(out.getvalue(), "")
 
+    def test_str_subclass_cells_display_canonical_symbols(self):
+        class _NoisyStr(str):
+            def __str__(self) -> str:
+                return '?'
+
+            __repr__ = str.__repr__
+
+        board = init_board()
+        board[2][1] = _NoisyStr(BLACK)
+        board[3][0] = _NoisyStr(RED)
+        with redirect_stdout(io.StringIO()) as out:
+            print_board(board)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[3], "6 . b . . . . . . 6")
+        self.assertEqual(lines[4], "5 r . . . . . . . 5")
+
 
 class TestTryMove(unittest.TestCase):
     def test_invalid_board_is_rejected(self):

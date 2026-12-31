@@ -7,6 +7,8 @@ and mandatory-capture rules are intentionally omitted (see README.md).
 
 from __future__ import annotations
 
+from typing import Optional
+
 __version__ = "1.0.0"
 
 BOARD_SIZE = 8
@@ -132,7 +134,7 @@ def starting_board() -> list[list[str]]:
     return board
 
 
-def parse_square(square: object) -> tuple[int, int] | None:
+def parse_square(square: object) -> Optional[tuple[int, int]]:
     """Parse a square string like 'b6' or 'a1' into (row, col) indices.
 
     Coordinate convention: rank 8 is the top row (index 0) and rank 1 is the
@@ -180,7 +182,7 @@ def print_board(board: list[list[str]]) -> None:
     print(header)
     for i, row in enumerate(board):
         rank = MAX_RANK - i
-        print(f"{rank} " + " ".join(row) + f" {rank}")
+        print(f"{rank} " + " ".join(_base_str(cell) for cell in row) + f" {rank}")
 
 
 def try_move(
