@@ -152,8 +152,8 @@ def parse_square(square: object) -> Optional[tuple[int, int]]:
     square = _base_str(square).strip().lower()
     if len(square) != 2:
         # Squares are exactly one file letter plus one rank digit; reject
-        # longer strings (including multi-digit ranks such as '06') before
-        # int(), which can raise ValueError on very long digit strings under
+        # any other length before further parsing. This also avoids calling
+        # int() on very long digit strings, which can raise ValueError under
         # Python's int-string conversion limit.
         return None
     file_char, rank_str = square
@@ -230,7 +230,10 @@ def try_move(
     if piece == EMPTY:
         return False, f"No piece at source {src!r}."
     if piece != player:
-        return False, f"You may only move your own pieces ({player})."
+        return False, (
+            f"You may only move your own pieces ({player}); "
+            f"source {src!r} contains {piece!r}."
+        )
     if not is_diagonal_adjacent(src_row, src_col, dst_row, dst_col):
         return False, "Move must be exactly one square diagonally."
     occupant = _base_str(board[dst_row][dst_col])

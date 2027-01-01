@@ -386,8 +386,9 @@ class TestTryMove(unittest.TestCase):
                 original = [row[:] for row in board]
                 result, message = try_move(board, 'b6', 'a5', player)
                 self.assertFalse(result)
-                expected = f"only move your own pieces ({player})"
-                self.assertIn(expected, message)
+                self.assertIn(f"only move your own pieces ({player})", message)
+                self.assertIn("source 'b6'", message)
+                self.assertIn(f"contains {piece!r}", message)
                 self.assertEqual(board, original)
 
     def test_dest_occupied(self):
