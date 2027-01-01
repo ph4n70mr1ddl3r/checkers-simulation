@@ -116,13 +116,12 @@ def starting_board() -> list[list[str]]:
 
     The board is 8×8 with columns a–h (left to right) and ranks 1–8 (bottom
     to top). Pieces occupy the dark squares (where row+col is odd) in the top
-    three rows for black ('b', rows 0-2, ranks 8–6) and bottom three rows
-    for red ('r', rows 5-7, ranks 3–1). Rows 3-4 (ranks 5–4) are empty.
+    three rows for black ('b', rows 0–2, ranks 8–6) and bottom three rows
+    for red ('r', rows 5–7, ranks 3–1). Rows 3–4 (ranks 5–4) are empty.
     Total of 12 black + 12 red pieces = 24 pieces on the board.
 
     Coordinate note: row 0 corresponds to rank 8 (top), row 7 corresponds to
     rank 1 (bottom). Column 0 corresponds to file 'a', column 7 to file 'h'.
-    Dark squares have odd (row+col).
     """
     board = init_board()
     for i in range(BOARD_SIZE):
@@ -172,7 +171,7 @@ def parse_square(square: object) -> Optional[tuple[int, int]]:
 
 
 def print_board(board: list[list[str]]) -> None:
-    """Print the current board in the classic layout.
+    """Print the board with file labels and rank labels on all four sides.
 
     Raises ValueError if board is not a list of BOARD_SIZE rows, each a list
     of BOARD_SIZE cells, with every cell one of EMPTY, BLACK, or RED.
@@ -247,8 +246,8 @@ def try_move(
 def main() -> None:
     """Run the interactive checkers game.
 
-    Black ('b') pieces start on the dark squares (row+col odd) of rows 0-2
-    (ranks 8-6); red ('r') pieces start on those of rows 5-7 (ranks 3-1).
+    Black ('b') pieces start on the dark squares (row+col odd) of rows 0–2
+    (ranks 8–6); red ('r') pieces start on those of rows 5–7 (ranks 3–1).
     Players alternate turns; Black first. The prompt names the side to move
     by its piece symbol ('b' or 'r') and shows an opening-move example for
     that side. Enter a move as 'src-dst' with exactly one ASCII hyphen '-'

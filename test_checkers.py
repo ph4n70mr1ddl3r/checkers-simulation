@@ -514,6 +514,24 @@ class TestTryMove(unittest.TestCase):
         self.assertIs(type(board[3][0]), str)
         self.assertEqual(board[2][1], EMPTY)
 
+    def test_str_subclass_square_arguments_are_accepted(self):
+        class _SpoofedStr(str):
+            def strip(self) -> str:
+                return 'zz'
+
+            def lower(self) -> str:
+                return 'zz'
+
+        board = init_board()
+        board[2][1] = BLACK
+        result, message = try_move(
+            board, _SpoofedStr('B6'), _SpoofedStr('A5'), BLACK
+        )
+        self.assertTrue(result)
+        self.assertEqual(message, '')
+        self.assertEqual(board[3][0], BLACK)
+        self.assertEqual(board[2][1], EMPTY)
+
     def test_squares_are_case_insensitive_and_tolerate_whitespace(self):
         for src, dst in ((' B6 ', ' A5 '), ('\tB6\n', '\r\nA5\t')):
             with self.subTest(src=src, dst=dst):
