@@ -55,11 +55,15 @@ INVALID_BOARDS = (
     [[EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE + 1)],
     [[EMPTY] * (BOARD_SIZE - 1) for _ in range(BOARD_SIZE)],
     [[EMPTY] * (BOARD_SIZE + 1) for _ in range(BOARD_SIZE)],
+    [[EMPTY] * BOARD_SIZE] * BOARD_SIZE,  # aliased rows (same object repeated)
+    (lambda row=[EMPTY] * BOARD_SIZE: [row, row] + [row[:] for _ in range(BOARD_SIZE - 2)])(),
     tuple([EMPTY] * BOARD_SIZE for _ in range(BOARD_SIZE)),
     [tuple([EMPTY] * BOARD_SIZE) for _ in range(BOARD_SIZE)],
     [EMPTY * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [[None] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [[123] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [[False] * BOARD_SIZE for _ in range(BOARD_SIZE)],
+    [[True] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [[''] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [['x'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
     [['bb'] * BOARD_SIZE for _ in range(BOARD_SIZE)],
@@ -339,6 +343,15 @@ class TestTryMove(unittest.TestCase):
                 result, message = try_move(board, 'b6', 'a5', BLACK)
                 self.assertFalse(result)
                 self.assertIn('Invalid board', message)
+
+    def test_aliased_rows_are_rejected_without_mutation(self):
+        row = [EMPTY] * BOARD_SIZE
+        board = [row] * BOARD_SIZE
+        original_row = row[:]
+        result, message = try_move(board, 'b6', 'a5', BLACK)
+        self.assertFalse(result)
+        self.assertIn('Invalid board', message)
+        self.assertEqual(row, original_row)
 
     def test_no_piece_source(self):
         board = init_board()

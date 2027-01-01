@@ -80,19 +80,20 @@ def _is_valid_board(board: object) -> bool:
 
     Each cell must be one of EMPTY, BLACK, or RED.
     """
-    return (
+    if not (
         isinstance(board, list)
         and len(board) == BOARD_SIZE
-        and all(
-            isinstance(row, list)
-            and len(row) == BOARD_SIZE
-            and all(
-                isinstance(cell, str)
-                and _base_str(cell) in (EMPTY, BLACK, RED)
-                for cell in row
-            )
-            for row in board
-        )
+        and all(isinstance(row, list) and len(row) == BOARD_SIZE for row in board)
+    ):
+        return False
+    # Reject aliased row objects: each row must be an independent list so a
+    # move only affects the intended row.
+    if len({id(row) for row in board}) != BOARD_SIZE:
+        return False
+    return all(
+        isinstance(cell, str) and _base_str(cell) in (EMPTY, BLACK, RED)
+        for row in board
+        for cell in row
     )
 
 
