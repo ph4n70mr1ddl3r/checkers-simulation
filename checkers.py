@@ -59,6 +59,7 @@ __all__ = [
     "MIN_RANK",
     "RED",
     "__version__",
+    "format_board",
     "init_board",
     "is_diagonal_adjacent",
     "main",
@@ -170,8 +171,8 @@ def parse_square(square: object) -> Optional[tuple[int, int]]:
     return row, col
 
 
-def print_board(board: list[list[str]]) -> None:
-    """Print the board with file labels and rank labels on all four sides.
+def format_board(board: list[list[str]]) -> str:
+    """Return the board as a string with file and rank labels on all four sides.
 
     Raises ValueError if board is not a list of BOARD_SIZE rows, each a list
     of BOARD_SIZE cells, with every cell one of EMPTY, BLACK, or RED.
@@ -179,10 +180,22 @@ def print_board(board: list[list[str]]) -> None:
     if not _is_valid_board(board):
         raise ValueError(_INVALID_BOARD_MESSAGE)
     header = "  " + " ".join(_COLUMNS)
-    print(header)
+    lines = [header]
     for i, row in enumerate(board):
         rank = MAX_RANK - i
-        print(f"{rank} " + " ".join(_base_str(cell) for cell in row) + f" {rank}")
+        lines.append(
+            f"{rank} " + " ".join(_base_str(cell) for cell in row) + f" {rank}"
+        )
+    return "\n".join(lines)
+
+
+def print_board(board: list[list[str]]) -> None:
+    """Print the board with file labels and rank labels on all four sides.
+
+    Raises ValueError if board is not a list of BOARD_SIZE rows, each a list
+    of BOARD_SIZE cells, with every cell one of EMPTY, BLACK, or RED.
+    """
+    print(format_board(board))
 
 
 def try_move(

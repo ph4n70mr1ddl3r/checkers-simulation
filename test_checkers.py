@@ -19,6 +19,7 @@ from checkers import (
     MIN_RANK,
     RED,
     __version__,
+    format_board,
     init_board,
     is_diagonal_adjacent,
     main,
@@ -266,6 +267,32 @@ class TestStartingBoard(unittest.TestCase):
         first = starting_board()
         first[0][1] = EMPTY
         self.assertEqual(starting_board()[0][1], BLACK)
+
+
+class TestFormatBoard(unittest.TestCase):
+    def test_matches_print_board_output(self):
+        for board in (init_board(), starting_board()):
+            with self.subTest(board='starting' if board == starting_board() else 'empty'):
+                with redirect_stdout(io.StringIO()) as out:
+                    print_board(board)
+                self.assertEqual(out.getvalue(), format_board(board) + "\n")
+
+    def test_invalid_board_raises(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)):
+                with self.assertRaises(ValueError):
+                    format_board(board)
+
+    def test_invalid_board_message_matches_print_board(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)):
+                with self.assertRaises(ValueError) as format_ctx:
+                    format_board(board)
+                with redirect_stdout(io.StringIO()) as out:
+                    with self.assertRaises(ValueError) as print_ctx:
+                        print_board(board)
+                self.assertEqual(str(format_ctx.exception), str(print_ctx.exception))
+                self.assertEqual(out.getvalue(), "")
 
 
 class TestPrintBoard(unittest.TestCase):
