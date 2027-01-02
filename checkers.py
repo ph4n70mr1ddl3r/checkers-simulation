@@ -71,7 +71,12 @@ __all__ = [
 
 
 def _base_str(value: str) -> str:
-    """Return value's underlying str content, ignoring subclass overrides."""
+    """Return value's underlying str content, ignoring str subclass overrides.
+
+    Used to safely extract the plain string from str subclasses (e.g. test
+    fixtures that override .strip()/ .lower()) so that downstream validation
+    logic always operates on canonical values.
+    """
     return str.__str__(value)
 
 
