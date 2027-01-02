@@ -59,6 +59,9 @@ python3 -m unittest test_checkers -v
   is accepted by `try_move` on the same board, and no other move is;
   raises `ValueError` for an invalid board or player. Returns `[]` when the
   player has no legal move (the game does not treat that as a win).
+- `has_any_move(board, player)` — early-exit `len(legal_moves(...)) > 0`:
+  stops at the first playable piece/destination instead of building the
+  list; same `ValueError` contract.
 - `format_board(board)` / `print_board(board)` — render the board with file
   and rank labels.
 

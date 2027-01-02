@@ -60,6 +60,7 @@ __all__ = [
     "RED",
     "__version__",
     "format_board",
+    "has_any_move",
     "init_board",
     "is_diagonal_adjacent",
     "legal_moves",
@@ -272,6 +273,49 @@ def try_move(
     return True, ""
 
 
+def _validated_player(board: object, player: object) -> str:
+    """Shared gate for legal_moves()/has_any_move(): validate board and side.
+
+    Raises ValueError with format_board()'s message for an invalid board and
+    with try_move()'s message for a player other than BLACK or RED, and
+    returns the player as its canonical str content (str subclasses pass by
+    content, exactly like try_move).
+    """
+    if not _is_valid_board(board):
+        raise ValueError(_INVALID_BOARD_MESSAGE)
+    if not isinstance(player, str) or _base_str(player) not in (BLACK, RED):
+        raise ValueError(f"Invalid player: {player!r} ({_PLAYER_HINT}).")
+    return _base_str(player)
+
+
+def has_any_move(board: object, player: object) -> bool:
+    """Return True if `player` has at least one simple move on `board`.
+
+    Early-exit equivalent of ``len(legal_moves(board, player)) > 0`` that
+    stops at the first playable piece/destination instead of building the
+    whole list — useful for cheap "can anything still happen?" checks.
+    The board is not modified. Raises ValueError for an invalid board (the
+    same message format_board() raises) or for a player other than BLACK or
+    RED (mirroring try_move's rejection).
+    """
+    player = _validated_player(board, player)
+    for src_row in range(BOARD_SIZE):
+        for src_col in range(BOARD_SIZE):
+            if _base_str(board[src_row][src_col]) != player:
+                continue
+            for d_row in (-1, 1):
+                for d_col in (-1, 1):
+                    dst_row = src_row + d_row
+                    dst_col = src_col + d_col
+                    if (
+                        0 <= dst_row < BOARD_SIZE
+                        and 0 <= dst_col < BOARD_SIZE
+                        and _base_str(board[dst_row][dst_col]) == EMPTY
+                    ):
+                        return True
+    return False
+
+
 def legal_moves(board: object, player: object) -> list[str]:
     """Return every simple move `player` can make on `board`, as 'src-dst'
     strings in the format the interactive game parses (e.g. 'b6-a5').
@@ -293,11 +337,7 @@ def legal_moves(board: object, player: object) -> list[str]:
     Returns [] when the player has no legal move (the game itself does not
     treat this as a win; see README.md).
     """
-    if not _is_valid_board(board):
-        raise ValueError(_INVALID_BOARD_MESSAGE)
-    if not isinstance(player, str) or _base_str(player) not in (BLACK, RED):
-        raise ValueError(f"Invalid player: {player!r} ({_PLAYER_HINT}).")
-    player = _base_str(player)
+    player = _validated_player(board, player)
     moves: list[str] = []
     for src_row in range(BOARD_SIZE):
         for src_col in range(BOARD_SIZE):

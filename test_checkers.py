@@ -20,6 +20,7 @@ from checkers import (
     RED,
     __version__,
     format_board,
+    has_any_move,
     init_board,
     is_diagonal_adjacent,
     legal_moves,
@@ -876,6 +877,42 @@ class TestLegalMoves(unittest.TestCase):
                 self.assertFalse(result)
                 self.assertIn("Destination", message)
                 self.assertIn("is occupied", message)
+
+    def test_has_any_move_matches_legal_moves(self):
+        boards = (starting_board(), init_board(), self._mixed_board())
+        for board in boards:
+            for player in (BLACK, RED):
+                with self.subTest(player=player):
+                    self.assertEqual(
+                        has_any_move(board, player),
+                        bool(legal_moves(board, player)),
+                    )
+
+    def test_has_any_move_starting_boards(self):
+        self.assertTrue(has_any_move(starting_board(), BLACK))
+        self.assertTrue(has_any_move(starting_board(), RED))
+        # Boxed-in piece: its owner has nothing (see the occupied test above
+        # for d5); the blockers do, so query the boxed-in color alone.
+        board = init_board()
+        board[3][3] = BLACK
+        board[2][2] = RED
+        board[2][4] = RED
+        board[4][2] = RED
+        board[4][4] = RED
+        self.assertFalse(has_any_move(board, BLACK))
+        self.assertTrue(has_any_move(board, RED))
+
+    def test_has_any_move_invalid_inputs_raise(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)):
+                with self.assertRaises(ValueError) as ctx:
+                    has_any_move(board, BLACK)
+                with self.assertRaises(ValueError) as fmt_ctx:
+                    format_board(board)
+                self.assertEqual(str(ctx.exception), str(fmt_ctx.exception))
+        with self.assertRaises(ValueError) as ctx:
+            has_any_move(starting_board(), 'x')
+        self.assertIn('Invalid player', str(ctx.exception))
 
     @staticmethod
     def _mixed_board():
