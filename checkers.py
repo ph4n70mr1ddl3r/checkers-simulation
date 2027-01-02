@@ -101,9 +101,8 @@ def _is_valid_board(board: object) -> bool:
 def is_diagonal_adjacent(
     src_row: int, src_col: int, dst_row: int, dst_col: int
 ) -> bool:
-    """Return True if (src_row, src_col) and (dst_row, dst_col) are
-    exactly one diagonal step apart.
-    """
+    """Return True if (src_row, src_col) and (dst_row, dst_col) are exactly one square apart diagonally."""
+
     return abs(src_row - dst_row) == 1 and abs(src_col - dst_col) == 1
 
 
@@ -171,8 +170,8 @@ def parse_square(square: object) -> Optional[tuple[int, int]]:
     return row, col
 
 
-def format_board(board: list[list[str]]) -> str:
-    """Return the board as a string with file and rank labels on all four sides.
+def format_board(board: object) -> str:
+    """Return the board as a string with file labels at the top and rank labels on the left and right.
 
     Raises ValueError if board is not a list of BOARD_SIZE rows, each a list
     of BOARD_SIZE cells, with every cell one of EMPTY, BLACK, or RED.
@@ -189,8 +188,8 @@ def format_board(board: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def print_board(board: list[list[str]]) -> None:
-    """Print the board with file labels and rank labels on all four sides.
+def print_board(board: object) -> None:
+    """Print the board with file labels at the top and rank labels on the left and right.
 
     Raises ValueError if board is not a list of BOARD_SIZE rows, each a list
     of BOARD_SIZE cells, with every cell one of EMPTY, BLACK, or RED.
@@ -199,7 +198,7 @@ def print_board(board: list[list[str]]) -> None:
 
 
 def try_move(
-    board: list[list[str]], src: object, dst: object, player: object
+    board: object, src: object, dst: object, player: object
 ) -> tuple[bool, str]:
     """Validate and apply a *simple* diagonal move from src to dst.
 
