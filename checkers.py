@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 BOARD_SIZE = 8
 EMPTY = '.'
@@ -62,6 +62,7 @@ __all__ = [
     "format_board",
     "init_board",
     "is_diagonal_adjacent",
+    "legal_moves",
     "main",
     "parse_square",
     "print_board",
@@ -78,6 +79,15 @@ def _base_str(value: str) -> str:
     logic always operates on canonical values.
     """
     return str.__str__(value)
+
+
+def _square_name(row: int, col: int) -> str:
+    """Return the square name (e.g. 'b6') for 0-based (row, col) indices.
+
+    Inverse of parse_square: row 0 is rank MAX_RANK (top) and column 0 is
+    file MIN_FILE (left), so (0, 1) -> 'b8' and (BOARD_SIZE - 1, 0) -> 'a1'.
+    """
+    return f"{chr(ord(MIN_FILE) + col)}{MAX_RANK - row}"
 
 
 def _is_valid_board(board: object) -> bool:
@@ -225,6 +235,7 @@ def try_move(
     Checks run in the order listed above (board, player, source square,
     destination square, source piece, ownership, adjacency, then destination
     emptiness); the first failing check determines the returned reason.
+    To enumerate all moves a player can make on a board, see legal_moves().
     On failure, returns (False, reason) and leaves the board unchanged.
     On success, mutates board in place and returns (True, "").
     """
@@ -259,6 +270,52 @@ def try_move(
     board[dst_row][dst_col] = piece
     board[src_row][src_col] = EMPTY
     return True, ""
+
+
+def legal_moves(board: object, player: object) -> list[str]:
+    """Return every simple move `player` can make on `board`, as 'src-dst'
+    strings in the format the interactive game parses (e.g. 'b6-a5').
+
+    Exactly the moves try_move() accepts are listed: the source must hold a
+    piece of `player` and the destination must be one diagonal step away and
+    empty — so for every returned move ``m``, ``try_move(board, *m.split('-'),
+    player)`` returns ``(True, '')`` on the same board, and no other simple
+    move does. The board is not modified.
+
+    The list is ordered deterministically: by source square in row-major
+    board order (row 0 first, column 0 first within a row), then by
+    destination square in the same order (up-left, up-right, down-left,
+    down-right).
+
+    Raises ValueError for an invalid board (the same message format_board()
+    raises) or for a player other than BLACK or RED (mirroring try_move's
+    rejection — a move list is only defined for a valid side to move).
+    Returns [] when the player has no legal move (the game itself does not
+    treat this as a win; see README.md).
+    """
+    if not _is_valid_board(board):
+        raise ValueError(_INVALID_BOARD_MESSAGE)
+    if not isinstance(player, str) or _base_str(player) not in (BLACK, RED):
+        raise ValueError(f"Invalid player: {player!r} ({_PLAYER_HINT}).")
+    player = _base_str(player)
+    moves: list[str] = []
+    for src_row in range(BOARD_SIZE):
+        for src_col in range(BOARD_SIZE):
+            if _base_str(board[src_row][src_col]) != player:
+                continue
+            src = _square_name(src_row, src_col)
+            for d_row in (-1, 1):
+                for d_col in (-1, 1):
+                    dst_row = src_row + d_row
+                    dst_col = src_col + d_col
+                    if not (
+                        0 <= dst_row < BOARD_SIZE and 0 <= dst_col < BOARD_SIZE
+                    ):
+                        continue
+                    if _base_str(board[dst_row][dst_col]) != EMPTY:
+                        continue
+                    moves.append(f"{src}-{_square_name(dst_row, dst_col)}")
+    return moves
 
 
 def main() -> None:

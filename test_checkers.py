@@ -22,6 +22,7 @@ from checkers import (
     format_board,
     init_board,
     is_diagonal_adjacent,
+    legal_moves,
     main,
     parse_square,
     print_board,
@@ -704,6 +705,189 @@ class TestDirectionAndMoveTypes(unittest.TestCase):
         self.assertTrue(try_move(board, 'a8', 'b7', BLACK)[0])
         board[7][7] = RED
         self.assertTrue(try_move(board, 'h1', 'g2', RED)[0])
+
+
+class _TaggedStr(str):
+    """Plain-content str subclass (no comparison overrides) for API checks."""
+
+
+class TestLegalMoves(unittest.TestCase):
+    STARTING_BLACK = [
+        'b6-a5', 'b6-c5', 'd6-c5', 'd6-e5', 'f6-e5', 'f6-g5', 'h6-g5',
+    ]
+    STARTING_RED = [
+        'a3-b4', 'c3-b4', 'c3-d4', 'e3-d4', 'e3-f4', 'g3-f4', 'g3-h4',
+    ]
+
+    def test_starting_board_black(self):
+        board = starting_board()
+        self.assertEqual(legal_moves(board, BLACK), self.STARTING_BLACK)
+
+    def test_starting_board_red(self):
+        board = starting_board()
+        self.assertEqual(legal_moves(board, RED), self.STARTING_RED)
+
+    def test_starting_board_examples_are_the_first_move_of_each_color(self):
+        # The interactive prompt examples in main() must be real opening
+        # moves, and lead the generated lists (natural iteration order).
+        self.assertEqual(legal_moves(starting_board(), BLACK)[0], 'b6-a5')
+        self.assertEqual(legal_moves(starting_board(), RED)[0], 'a3-b4')
+
+    def test_returned_moves_are_accepted_by_try_move(self):
+        boards = (starting_board(), init_board(), self._mixed_board())
+        for board in boards:
+            for player in (BLACK, RED):
+                for move in legal_moves(board, player):
+                    with self.subTest(player=player, move=move):
+                        src, dst = move.split('-')
+                        work = [row[:] for row in board]
+                        result, message = try_move(work, src, dst, player)
+                        self.assertEqual(
+                            (result, message), (True, ''),
+                            f"legal_moves produced a move try_move rejects",
+                        )
+
+    def test_list_is_complete_against_independent_enumeration(self):
+        # Independently enumerate every (player piece -> empty diagonal)
+        # pair via parse_square/is_diagonal_adjacent and require set equality
+        # with legal_moves' output on several boards.
+        boards = (starting_board(), init_board(), self._mixed_board())
+        for board in boards:
+            for player in (BLACK, RED):
+                expected = set()
+                for src_row in range(BOARD_SIZE):
+                    for src_col in range(BOARD_SIZE):
+                        if board[src_row][src_col] != player:
+                            continue
+                        for dst_row in range(BOARD_SIZE):
+                            for dst_col in range(BOARD_SIZE):
+                                if board[dst_row][dst_col] != EMPTY:
+                                    continue
+                                if not is_diagonal_adjacent(
+                                    src_row, src_col, dst_row, dst_col
+                                ):
+                                    continue
+                                src = chr(ord(MIN_FILE) + src_col) + str(
+                                    MAX_RANK - src_row
+                                )
+                                dst = chr(ord(MIN_FILE) + dst_col) + str(
+                                    MAX_RANK - dst_row
+                                )
+                                expected.add(f"{src}-{dst}")
+                self.assertEqual(
+                    set(legal_moves(board, player)), expected,
+                    f"move set mismatch for {player} "
+                    f"on board={board!r}",
+                )
+
+    def test_order_is_deterministic_row_major(self):
+        # Scattered pieces: sources ordered row-major; destinations per
+        # source ordered up-left, up-right, down-left, down-right.
+        board = init_board()
+        board[3][3] = BLACK  # d5
+        board[1][1] = BLACK  # b7
+        moves = legal_moves(board, BLACK)
+        self.assertEqual(
+            moves,
+            [
+                'b7-a8', 'b7-c8', 'b7-a6', 'b7-c6',
+                'd5-c6', 'd5-e6', 'd5-c4', 'd5-e4',
+            ],
+        )
+
+    def test_empty_board_has_no_moves(self):
+        board = init_board()
+        self.assertEqual(legal_moves(board, BLACK), [])
+        self.assertEqual(legal_moves(board, RED), [])
+
+    def test_edge_pieces_do_not_wrap_around_the_board(self):
+        # A piece on file a must not generate a move to column -1, and a
+        # piece on rank 8 must not generate a move to row -1.
+        board = init_board()
+        board[0][0] = BLACK  # a8: only down-right exists
+        self.assertEqual(legal_moves(board, BLACK), ['a8-b7'])
+        board = init_board()
+        board[7][7] = RED  # h1: only up-left exists
+        self.assertEqual(legal_moves(board, RED), ['h1-g2'])
+
+    def test_board_is_not_mutated(self):
+        for board in (starting_board(), self._mixed_board()):
+            for player in (BLACK, RED):
+                original = [row[:] for row in board]
+                legal_moves(board, player)
+                self.assertEqual(board, original)
+
+    def test_invalid_board_raises_format_board_message(self):
+        for board in INVALID_BOARDS:
+            with self.subTest(board=repr(board)):
+                with self.assertRaises(ValueError) as ctx:
+                    legal_moves(board, BLACK)
+                with self.assertRaises(ValueError) as fmt_ctx:
+                    format_board(board)
+                self.assertEqual(
+                    str(ctx.exception), str(fmt_ctx.exception)
+                )
+
+    def test_invalid_player_raises_try_move_message(self):
+        for player in ('x', BLACK.upper(), ' b', 'r ', '', None, 1, []):
+            with self.subTest(player=player):
+                with self.assertRaises(ValueError) as ctx:
+                    legal_moves(starting_board(), player)
+                self.assertEqual(
+                    str(ctx.exception),
+                    (
+                        f"Invalid player: {player!r} "
+                        f"(expected BLACK ({BLACK!r}) or RED ({RED!r}))."
+                    ),
+                )
+
+    def test_str_subclass_cells_are_handled_by_content(self):
+        board = [
+            [_TaggedStr(EMPTY)] * BOARD_SIZE for _ in range(BOARD_SIZE)
+        ]
+        board[2][1] = _TaggedStr(BLACK)  # b6
+        moves = legal_moves(board, BLACK)
+        self.assertEqual(
+            moves, ['b6-a7', 'b6-c7', 'b6-a5', 'b6-c5']
+        )
+        # A str-subclass player value is accepted or rejected by its exact
+        # content, mirroring try_move: _TaggedStr(BLACK) reads as BLACK and
+        # yields the same move list.
+        self.assertEqual(legal_moves(board, _TaggedStr(BLACK)), moves)
+        with self.assertRaises(ValueError):
+            legal_moves(board, _TaggedStr('x'))
+
+    def test_occupied_or_missing_diagonals_produce_no_moves(self):
+        # A piece fully boxed in by friendly pieces has no moves of its own,
+        # even though the blocking pieces themselves may still be able to
+        # move; verify via try_move that every diagonal from d5 is refused.
+        board = init_board()
+        board[3][3] = BLACK  # d5
+        board[2][2] = BLACK  # c6 blocks up-left
+        board[2][4] = BLACK  # e6 blocks up-right
+        board[4][2] = BLACK  # c4 blocks down-left
+        board[4][4] = BLACK  # e4 blocks down-right
+        self.assertFalse(
+            any(m.startswith('d5-') for m in legal_moves(board, BLACK))
+        )
+        for dst in ('c6', 'e6', 'c4', 'e4'):
+            with self.subTest(dst=dst):
+                result, message = try_move(board, 'd5', dst, BLACK)
+                self.assertFalse(result)
+                self.assertIn("Destination", message)
+                self.assertIn("is occupied", message)
+
+    @staticmethod
+    def _mixed_board():
+        """A mid-game-looking board with moves for both colors."""
+        board = init_board()
+        board[2][1] = BLACK  # b6
+        board[3][2] = BLACK  # c5
+        board[4][3] = RED    # d4
+        board[5][4] = RED    # e3
+        board[0][5] = RED    # f8
+        board[7][2] = BLACK  # c1
+        return board
 
 
 class TestMain(unittest.TestCase):

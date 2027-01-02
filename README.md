@@ -45,6 +45,23 @@ python3 checkers.py
 python3 -m unittest test_checkers -v
 ```
 
+## Module API
+
+`checkers.py` doubles as an importable module; the helpers it exports
+(see `__all__`) are the building blocks the game itself uses:
+
+- `starting_board()` / `init_board()` — board constructors.
+- `parse_square(square)` — `'b6'` → `(row, col)` board indices, or `None`.
+- `is_diagonal_adjacent(...)` — one-square diagonal test.
+- `try_move(board, src, dst, player)` — validate and apply one simple move.
+- `legal_moves(board, player)` — enumerate every simple move `player` can
+  make, as `'src-dst'` strings in a deterministic order. Each returned move
+  is accepted by `try_move` on the same board, and no other move is;
+  raises `ValueError` for an invalid board or player. Returns `[]` when the
+  player has no legal move (the game does not treat that as a win).
+- `format_board(board)` / `print_board(board)` — render the board with file
+  and rank labels.
+
 ## Notes & Limitations
 
 - Only *simple* diagonal moves are supported; captures, jumps, kings,
