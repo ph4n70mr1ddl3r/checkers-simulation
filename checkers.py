@@ -140,9 +140,10 @@ def parse_square(square: object) -> Optional[tuple[int, int]]:
     Coordinate convention: rank 8 is the top row (index 0) and rank 1 is the
     bottom row (index 7); file letters a-h map to columns 0-7 from left to
     right. Surrounding whitespace is stripped and letters are case-insensitive.
-    After stripping, a square must be exactly two adjacent characters: one
-    file letter a-h and one ASCII rank digit 1-8 (internal whitespace such as
-    'b 6' and multi-character ranks such as '06' or '10' are rejected).
+    After stripping leading and trailing whitespace, a square must be exactly
+    two adjacent characters: one file letter a-h and one ASCII rank digit 1-8.
+    Internal whitespace (e.g. 'b 6') or multi-character ranks (e.g. '06',
+    '10') are rejected.
     Returns (row, col) or None if the square is malformed or invalid;
     non-string inputs return None.
     """
