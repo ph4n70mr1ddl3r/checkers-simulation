@@ -331,6 +331,9 @@ def legal_moves(board: object, player: object) -> list[str]:
     destination square in the same order (up-left, up-right, down-left,
     down-right).
 
+    Note: this ordering is consistent with the try_move() validation order
+    and ensures deterministic move presentation to players.
+
     Raises ValueError for an invalid board (the same message format_board()
     raises) or for a player other than BLACK or RED (mirroring try_move's
     rejection — a move list is only defined for a valid side to move).
